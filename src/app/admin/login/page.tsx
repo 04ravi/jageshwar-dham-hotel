@@ -23,9 +23,9 @@ function AdminLoginForm() {
     setLoading(true);
 
     try {
-      const success = await adminLogin(email, password);
-      if (!success) {
-        setError('Invalid credentials, or this account is not authorised for staff access.');
+      const result = await adminLogin(email, password);
+      if (!result.ok) {
+        setError(result.error ?? 'Invalid credentials, or this account is not authorised for staff access.');
         return;
       }
       const next = searchParams.get('next');

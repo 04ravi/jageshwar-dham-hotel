@@ -38,7 +38,7 @@ interface HotelContextType {
   reviews: GuestReview[];
   isAdminAuthenticated: boolean;
   isAdminAuthLoading: boolean;
-  adminLogin: (email: string, pass: string) => Promise<boolean>;
+  adminLogin: (email: string, pass: string) => Promise<{ ok: boolean; error?: string }>;
   adminLogout: () => Promise<void>;
   moderateReview: (id: string, approved: boolean) => Promise<void>;
   addReview: (review: Omit<GuestReview, 'id' | 'created_at' | 'is_approved'>) => Promise<void>;
@@ -174,7 +174,10 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Staff login goes through the server so the session cookie is httpOnly.
-  const adminLogin = async (email: string, pass: string): Promise<boolean> => {
+  const adminLogin = async (
+    email: string,
+    pass: string,
+  ): Promise<{ ok: boolean; error?: string }> => {
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
@@ -182,11 +185,23 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
         credentials: 'same-origin',
         body: JSON.stringify({ email: email.trim(), password: pass }),
       });
-      if (!res.ok) return false;
+      if (!res.ok) {
+        let message = 'Invalid credentials, or this account is not authorised for staff access.';
+        try {
+          const data: unknown = await res.json();
+          if (data && typeof data === 'object' && 'error' in data) {
+            const value = (data as { error?: unknown }).error;
+            if (typeof value === 'string' && value) message = value;
+          }
+        } catch {
+          /* keep the generic message */
+        }
+        return { ok: false, error: message };
+      }
       setIsAdminAuthenticated(true);
-      return true;
+      return { ok: true };
     } catch {
-      return false;
+      return { ok: false, error: 'Unable to reach the server. Please try again.' };
     }
   };
 

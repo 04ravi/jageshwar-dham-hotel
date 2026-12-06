@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/client";
 import { createSessionToken, sessionCookie } from "@/lib/session";
 import { cleanText, readJson, ValidationError } from "@/lib/validation";
-import { demoAdminEmail, demoAdminPassword, isDemoAdminEnabled } from "@/lib/admin";
+import {
+  demoAdminEmail,
+  demoAdminPassword,
+  envAdminCredentials,
+  isDemoAdminEnabled,
+} from "@/lib/admin";
 
 function safeEqual(left: string, right: string): boolean {
   if (left.length !== right.length) return false;
@@ -44,10 +49,21 @@ export async function POST(request: Request) {
       }
       subject = demoEmail;
     } else {
-      return NextResponse.json(
-        { error: "Staff sign-in is not configured. Set up Supabase Auth first." },
-        { status: 503 },
-      );
+      // Production owner login configured through environment variables.
+      const envAdmin = envAdminCredentials();
+      if (!envAdmin) {
+        return NextResponse.json(
+          {
+            error:
+              "Staff sign-in is not configured. Set STAFF_ADMIN_EMAIL and STAFF_ADMIN_PASSWORD (or Supabase Auth).",
+          },
+          { status: 503 },
+        );
+      }
+      if (!safeEqual(email, envAdmin.email) || !safeEqual(password, envAdmin.password)) {
+        return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
+      }
+      subject = envAdmin.email;
     }
 
     const token = await createSessionToken(subject);
