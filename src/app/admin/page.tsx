@@ -1475,7 +1475,7 @@ export default function AdminDashboard() {
                     As soon as the booking request is submitted, the official booking summary appears with dedicated notification buttons:
                     <br />• <strong>&ldquo;📱 Alert Owner (WhatsApp: +91 7351748836)&rdquo;</strong> — sends the complete breakdown to the owner.
                     <br />• <strong>&ldquo;✉️ Email Alert to Owner&rdquo;</strong> — sends the folio directly to <strong>jageshwarstays@gmail.com</strong>.
-                    <br />• <strong>&ldquo;✉️ Send to Guest Gmail&rdquo;</strong> — sends the guest their confirmation voucher.
+                    <br />The folio also instructs the guest to alert the owner so room, meal, cab and trek arrangements can be made.
                   </p>
                 </div>
 
