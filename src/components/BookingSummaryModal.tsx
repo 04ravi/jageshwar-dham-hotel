@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Booking, getOwnerWhatsAppAlertUrl, getOwnerEmailAlertUrl } from '@/data/mockData';
 import { CONTACT } from '@/lib/site';
 
@@ -44,9 +45,9 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
   // QR code for quick check-in verification
   const checkinQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`JAG-CHECKIN:${booking.bookingNumber}:${booking.guestName}:${booking.room.name}`)}&bgcolor=FFFFFF&color=0B2B20&margin=1`;
 
-  return (
-    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl border border-[#EAE5DE] my-6 flex flex-col max-h-[92vh]">
+  const modal = (
+    <div className="booking-print-root fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+      <div className="booking-print-card bg-white rounded-2xl w-full max-w-3xl overflow-hidden shadow-2xl border border-[#EAE5DE] my-6 flex flex-col max-h-[92vh]">
 
         {/* MODAL ACTION BAR */}
         <div className="bg-[#0B2B20] text-white px-4 sm:px-6 py-3 flex flex-wrap justify-between items-center gap-2 print:hidden border-b border-emerald-900">
@@ -72,55 +73,65 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
         </div>
 
         {/* NOTIFICATION QUICK ACTIONS BAR (PRINT HIDDEN) */}
-        <div className="bg-emerald-50 px-4 sm:px-6 py-2.5 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs print:hidden">
-          <div className="flex items-center gap-2">
-            <span className="font-bold text-emerald-900">Instant Notifications:</span>
-            {emailStatus && (
-              <span className="text-emerald-700 font-medium text-[11px]">{emailStatus}</span>
-            )}
+        <div className="bg-emerald-50 px-4 sm:px-6 py-2.5 border-b border-emerald-200 text-xs print:hidden">
+          <div className="mb-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+            <span aria-hidden="true" className="text-base leading-none">👉</span>
+            <p className="text-[11px] font-medium leading-relaxed">
+              <strong>Please send this booking alert to the owner</strong> using the WhatsApp or
+              Email button below, so he can arrange your room, meals, cab and trek services before
+              you arrive.
+            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Owner WhatsApp alert */}
-            <a
-              href={ownerWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-[11px] px-3 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
-              title="Alert Hotel Owner via WhatsApp (+91 7351748836)"
-            >
-              <span>📱 Alert Owner (WhatsApp: +91 7351748836)</span>
-            </a>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <span className="font-bold text-emerald-900">Instant Notifications:</span>
+              {emailStatus && (
+                <span className="text-emerald-700 font-medium text-[11px]">{emailStatus}</span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Owner WhatsApp alert */}
+              <a
+                href={ownerWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-[11px] px-3 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
+                title="Alert Hotel Owner via WhatsApp (+91 7351748836)"
+              >
+                <span>📱 Alert Owner (WhatsApp: +91 7351748836)</span>
+              </a>
 
-            {/* Owner Email alert */}
-            <a
-              href={ownerEmailUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-amber-700 hover:bg-amber-800 text-white font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
-              title="Send Alert to Owner Email (jageshwarstays@gmail.com)"
-            >
-              <span>✉️ Email Alert to Owner</span>
-            </a>
+              {/* Owner Email alert */}
+              <a
+                href={ownerEmailUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-amber-700 hover:bg-amber-800 text-white font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
+                title="Send Alert to Owner Email (jageshwarstays@gmail.com)"
+              >
+                <span>✉️ Email Alert to Owner</span>
+              </a>
 
-            {/* Guest Gmail receipt */}
-            <button
-              onClick={handleSendGmail}
-              className="bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
-              title="Send confirmation to guest Gmail"
-            >
-              <span>✉️ Send to Guest Gmail</span>
-            </button>
+              {/* Guest Gmail receipt */}
+              <button
+                onClick={handleSendGmail}
+                className="bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
+                title="Send confirmation to guest Gmail"
+              >
+                <span>✉️ Send to Guest Gmail</span>
+              </button>
 
-            {/* Guest WhatsApp voucher */}
-            <a
-              href={guestWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="bg-stone-800 hover:bg-stone-900 text-white font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
-              title="Send confirmation to guest WhatsApp"
-            >
-              <span>💬 Send Confirmation to Guest</span>
-            </a>
+              {/* Guest WhatsApp voucher */}
+              <a
+                href={guestWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="bg-stone-800 hover:bg-stone-900 text-white font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
+                title="Send confirmation to guest WhatsApp"
+              >
+                <span>💬 Send Confirmation to Guest</span>
+              </a>
+            </div>
           </div>
         </div>
 
@@ -294,6 +305,13 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
             </div>
           </div>
 
+          {/* OWNER ARRANGEMENT INSTRUCTION */}
+          <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+            <strong className="block text-amber-950">Please alert the owner for arrangements</strong>
+            Send this folio to the owner on WhatsApp ({CONTACT.phone}) or email ({CONTACT.email})
+            so he can arrange your room, meals, cab and trek services before you arrive.
+          </div>
+
           {/* INCLUDED AMENITIES HIGHLIGHT */}
           <div className="bg-[#FAF8F5] p-3 rounded-xl border border-stone-200 text-[11px] text-stone-700">
             <strong className="text-stone-900 block mb-1">Included Complimentary Room Amenities:</strong>
@@ -322,4 +340,8 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
       </div>
     </div>
   );
+
+  // Render above the app so the print stylesheet can show only the folio.
+  if (typeof document === "undefined") return null;
+  return createPortal(modal, document.body);
 }
