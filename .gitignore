@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# generated per-deployment session secret (never commit)
+/src/lib/generated-session-secret.ts

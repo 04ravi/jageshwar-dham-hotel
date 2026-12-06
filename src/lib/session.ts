@@ -5,6 +5,8 @@
  * in `proxy.ts` (Edge runtime). The secret never reaches the browser.
  */
 
+import { GENERATED_SESSION_SECRET } from "./generated-session-secret";
+
 const SESSION_COOKIE = "jageshwar_admin_session";
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 
@@ -17,11 +19,20 @@ export type SessionPayload = {
 function getSecret(): string | null {
   const secret = process.env.ADMIN_SESSION_SECRET;
   if (secret && secret.length >= 32) return secret;
+  // Per-deployment fallback generated at build time (never committed).
+  if (GENERATED_SESSION_SECRET && GENERATED_SESSION_SECRET.length >= 32) {
+    return GENERATED_SESSION_SECRET;
+  }
   if (process.env.NODE_ENV !== "production") {
     return "local-development-only-session-secret-change-me";
   }
   // Fail closed in production: no secret means nobody can sign in.
   return null;
+}
+
+/** Whether a usable session signing secret is available (env or generated). */
+export function hasSessionSecret(): boolean {
+  return getSecret() !== null;
 }
 
 function toBase64Url(bytes: Uint8Array): string {

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { envAdminCredentials, isDemoAdminEnabled } from "@/lib/admin";
+import { envAdminCredentials, isBuiltInAdminEnabled, isDemoAdminEnabled } from "@/lib/admin";
+import { hasSessionSecret } from "@/lib/session";
 
 /**
  * Safe, read-only diagnostics for staff sign-in.
@@ -10,19 +11,23 @@ import { envAdminCredentials, isDemoAdminEnabled } from "@/lib/admin";
  * environment variables actually reached the running app.
  */
 export async function GET() {
+  const sessionSecretConfigured = hasSessionSecret();
+  const envAdminConfigured = Boolean(envAdminCredentials());
+  const supabaseConfigured = isSupabaseConfigured();
+  const builtInAdminConfigured = isBuiltInAdminEnabled();
+  const demoAdminEnabled = isDemoAdminEnabled();
+
   return NextResponse.json(
     {
       nodeEnv: process.env.NODE_ENV,
-      sessionSecretConfigured: Boolean(
-        process.env.ADMIN_SESSION_SECRET && process.env.ADMIN_SESSION_SECRET.length >= 32,
-      ),
-      envAdminConfigured: Boolean(envAdminCredentials()),
-      supabaseConfigured: isSupabaseConfigured(),
-      demoAdminEnabled: isDemoAdminEnabled(),
+      sessionSecretConfigured,
+      envAdminConfigured,
+      builtInAdminConfigured,
+      supabaseConfigured,
+      demoAdminEnabled,
       canStaffLogin:
-        (isSupabaseConfigured() && Boolean(process.env.ADMIN_SESSION_SECRET)) ||
-        (Boolean(envAdminCredentials()) && Boolean(process.env.ADMIN_SESSION_SECRET)) ||
-        isDemoAdminEnabled(),
+        sessionSecretConfigured &&
+        (supabaseConfigured || envAdminConfigured || builtInAdminConfigured || demoAdminEnabled),
     },
     { headers: { "Cache-Control": "no-store" } },
   );

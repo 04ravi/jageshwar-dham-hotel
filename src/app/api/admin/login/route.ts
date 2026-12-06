@@ -3,10 +3,13 @@ import { createClient } from "@/lib/supabase/client";
 import { createSessionToken, sessionCookie } from "@/lib/session";
 import { cleanText, readJson, ValidationError } from "@/lib/validation";
 import {
+  builtInAdminEmail,
   demoAdminEmail,
   demoAdminPassword,
   envAdminCredentials,
+  isBuiltInAdminEnabled,
   isDemoAdminEnabled,
+  verifyBuiltInAdminPassword,
 } from "@/lib/admin";
 
 function safeEqual(left: string, right: string): boolean {
@@ -48,22 +51,30 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
       }
       subject = demoEmail;
-    } else {
-      // Production owner login configured through environment variables.
-      const envAdmin = envAdminCredentials();
-      if (!envAdmin) {
-        return NextResponse.json(
-          {
-            error:
-              "Staff sign-in is not configured. Set STAFF_ADMIN_EMAIL and STAFF_ADMIN_PASSWORD (or Supabase Auth).",
-          },
-          { status: 503 },
-        );
-      }
+    } else if (envAdminCredentials()) {
+      // Owner login configured through environment variables (preferred).
+      const envAdmin = envAdminCredentials()!;
       if (!safeEqual(email, envAdmin.email) || !safeEqual(password, envAdmin.password)) {
         return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
       }
       subject = envAdmin.email;
+    } else if (isBuiltInAdminEnabled()) {
+      // Zero-config owner login so a fresh deployment is never locked out.
+      if (
+        !safeEqual(email, builtInAdminEmail()) ||
+        !(await verifyBuiltInAdminPassword(password))
+      ) {
+        return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
+      }
+      subject = builtInAdminEmail();
+    } else {
+      return NextResponse.json(
+        {
+          error:
+            "Staff sign-in is not configured. Set STAFF_ADMIN_EMAIL and STAFF_ADMIN_PASSWORD (or Supabase Auth).",
+        },
+        { status: 503 },
+      );
     }
 
     const token = await createSessionToken(subject);
