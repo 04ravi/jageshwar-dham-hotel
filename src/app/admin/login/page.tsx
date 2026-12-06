@@ -1,121 +1,135 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useHotel } from '@/context/HotelContext';
+import { CONTACT } from '@/lib/site';
+import ThemeToggle from '@/components/ThemeToggle';
+import OmLoader from '@/components/OmLoader';
 
-export default function AdminLoginPage() {
-  const router = useRouter();
+function AdminLoginForm() {
   const { adminLogin } = useHotel();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const success = adminLogin(email, password);
-    if (success) {
-      router.push('/admin');
-    } else {
-      setError('Invalid admin credentials. Please use the demo credentials provided below.');
+    setError('');
+    setLoading(true);
+
+    try {
+      const success = await adminLogin(email, password);
+      if (!success) {
+        setError('Invalid credentials, or this account is not authorised for staff access.');
+        return;
+      }
+      const next = searchParams.get('next');
+      router.push(next && next.startsWith('/admin') ? next : '/admin');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login failed. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleFillDemo = () => {
-    setEmail('admin@jageshwar.com');
-    setPassword('jageshwar2026');
-    setError('');
-  };
-
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col justify-between selection:bg-amber-100 selection:text-emerald-950">
-      
-      {/* HEADER */}
-      <header className="px-6 py-4 border-b border-[#EAE5DE] bg-white flex justify-between items-center">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="text-xl">🌲</span>
-          <span className="font-serif font-bold text-stone-900 text-lg">Jageshwar Dham Retreat</span>
-        </Link>
-        <Link href="/" className="text-xs font-semibold text-[#0B2B20] hover:underline">
-          ← Back to Guest Website
-        </Link>
-      </header>
+    <div className="relative min-h-screen flex items-center justify-center bg-[#0B2B20] px-4 py-12">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
+      <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-8 border border-emerald-950">
+        <div className="text-center mb-6">
+          <div className="w-16 h-16 bg-[#C59B27] rounded-2xl flex items-center justify-center mx-auto mb-3 text-3xl shadow-md">
+            <span aria-hidden="true">🌲</span>
+          </div>
+          <h1 className="text-2xl font-serif font-bold text-[#0B2B20]">Hotel Staff PMS Portal</h1>
+          <p className="text-xs text-stone-500 mt-0.5">Jageshwar Dham Retreat • Front Desk & Admin</p>
+        </div>
 
-      {/* LOGIN CARD */}
-      <main className="flex-1 flex items-center justify-center p-4">
-        <div className="luxury-card w-full max-w-md p-8 rounded-3xl bg-white border border-[#EAE5DE] shadow-xl space-y-6">
-          <div className="text-center space-y-2">
-            <div className="w-14 h-14 rounded-2xl bg-[#0B2B20] text-white text-2xl flex items-center justify-center mx-auto shadow-md">
-              🏨
-            </div>
-            <h2 className="font-serif font-bold text-2xl text-[#0B2B20]">Hotel Management Portal</h2>
-            <p className="text-xs text-stone-500">Sign in to access Front Desk, Room Inventory, and Cab Dispatch</p>
+        <div className="mb-5 p-3.5 bg-stone-50 rounded-2xl border border-stone-200 text-xs text-stone-700 space-y-1.5">
+          <p className="font-bold text-stone-900">Secure staff sign-in</p>
+          <p className="leading-relaxed text-stone-600">
+            Use the staff email configured for this property. For access help, contact the owner at{' '}
+            <a href={`tel:${CONTACT.phone.replace(/[^\d+]/g, '')}`} className="font-semibold text-emerald-800 underline">{CONTACT.phone}</a>.
+          </p>
+        </div>
+
+        <form onSubmit={handleLogin} className="space-y-4 text-xs">
+          <div>
+            <label htmlFor="email" className="block font-bold text-stone-700 mb-1">Staff email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-[#FAF8F5] text-xs font-medium focus:outline-emerald-800"
+              placeholder="staff@jageshwarstays.com"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="block font-bold text-stone-700 mb-1">Password</label>
+            <input
+              id="password"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-stone-300 bg-[#FAF8F5] text-xs font-medium focus:outline-emerald-800"
+              placeholder="Enter password"
+            />
           </div>
 
           {error && (
-            <div className="bg-red-50 text-red-800 p-3 rounded-xl border border-red-200 text-xs font-medium">
-              ⚠️ {error}
+            <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl p-3">
+              {error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-            <div>
-              <label className="block font-bold text-stone-700 mb-1">Staff / Manager Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@jageshwar.com"
-                className="w-full p-3 border border-stone-300 rounded-xl bg-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#0B2B20] text-sm font-medium"
-              />
-            </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-[#0B2B20] hover:bg-[#164E3D] disabled:opacity-50 text-white font-bold py-3.5 rounded-xl transition text-xs shadow-md flex items-center justify-center gap-2"
+          >
+            {loading ? (
+              <>
+                <OmLoader size="xs" />
+                <span>Authenticating…</span>
+              </>
+            ) : (
+              'Sign in to Hotel Management'
+            )}
+          </button>
+        </form>
 
-            <div>
-              <label className="block font-bold text-stone-700 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full p-3 border border-stone-300 rounded-xl bg-[#FAF8F5] focus:outline-none focus:ring-2 focus:ring-[#0B2B20] text-sm font-medium"
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="w-full bg-[#0B2B20] hover:bg-[#164E3D] text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2 hover:shadow-xl text-sm"
-            >
-              <span>Sign In to PMS Dashboard →</span>
-            </button>
-          </form>
-
-          {/* DEMO CREDENTIALS BOX */}
-          <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-4 text-xs space-y-2 text-amber-950">
-            <div className="flex justify-between items-center">
-              <span className="font-bold">🔑 Demo Access Credentials:</span>
-              <button
-                type="button"
-                onClick={handleFillDemo}
-                className="text-[11px] bg-amber-200 hover:bg-amber-300 font-bold px-2 py-0.5 rounded text-amber-900 transition"
-              >
-                Auto-Fill
-              </button>
-            </div>
-            <div className="space-y-0.5 font-mono text-[11px] text-amber-900">
-              <p>Email: <strong>admin@jageshwar.com</strong></p>
-              <p>Password: <strong>jageshwar2026</strong></p>
-            </div>
-          </div>
+        <div className="mt-6 pt-4 border-t border-stone-100 text-center">
+          <Link href="/" className="text-xs font-semibold text-stone-500 hover:text-[#0B2B20]">
+            ← Back to Guest Website
+          </Link>
         </div>
-      </main>
-
-      {/* FOOTER */}
-      <footer className="text-center py-4 text-xs text-stone-400">
-        Jageshwar Dham Retreat PMS v2.0 • Secured Hotel Operations
-      </footer>
+      </div>
     </div>
+  );
+}
+
+export default function AdminLoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-[#0B2B20]">
+          <OmLoader size="md" label="Opening staff sign-in…" />
+        </div>
+      }
+    >
+      <AdminLoginForm />
+    </Suspense>
   );
 }

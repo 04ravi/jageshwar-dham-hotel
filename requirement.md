@@ -18,7 +18,7 @@ Currently, guests either book through aggregators (paying 15–25% commission) o
 
 ### 1.3 Solution Vision
 A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin)** that:
-- Enables guests to book rooms directly with advance token or full payment.
+- Enables guests to submit direct room and service booking requests without online payment.
 - Sells bundled hill experiences: **Airport/Railway Taxi transfers**, **Authentic Pahadi & Satvik Food**, and **Guided Himalayan Treks**.
 - Gives hotel staff an intuitive, cloud-based dashboard to manage room inventory, check-ins, billing, and third-party local service coordination (drivers and guides).
 
@@ -28,10 +28,10 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
 
 | Role | Description | Key Capabilities |
 | :--- | :--- | :--- |
-| **Guest / Traveler** | Customer visiting the website | Search rooms by dates & guests, customize stay with add-on services (Taxi, Food, Trek), make online payments, receive WhatsApp/Email booking slips. |
+| **Guest / Traveler** | Customer visiting the website | Search rooms by dates and guests, customize a stay with add-on services (Taxi, Food, Trek), submit a booking request, and receive a WhatsApp/Email booking summary. |
 | **Front Desk Staff** | Hotel receptionist | Check-in/Check-out guests, process walk-ins, create offline reservations, mark room clean/dirty, view daily arrivals/departures. |
 | **Service Coordinator** | Operations manager | Assign booked taxi rides to drivers, notify kitchen staff of meal orders, allocate certified local guides for trekking. |
-| **Hotel Owner / Admin** | Business owner | Full access: room pricing, discounts, occupancy reports, revenue analytics, staff accounts, payment gateway configurations. |
+| **Hotel Owner / Admin** | Business owner | Full access: room pricing, discounts, occupancy reports, revenue analytics, staff accounts, and booking/confirmation settings. |
 
 ---
 
@@ -45,7 +45,7 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
   - High-resolution image galleries, bed types, view type, amenities (Heater, Geyser/24x7 hot water, High-speed Wi-Fi, Mountain balcony).
   - Dynamic pricing (Weekday vs. Weekend, Peak Pilgrimage Season e.g. May–June & Shravan vs. Off-season).
 - **Flexible Booking Policies:**
-  - Option to pay 100% upfront or 30% advance deposit to secure booking.
+  - Guests submit a booking request; reception confirms availability and final charges directly.
   - Transparent cancellation policy and check-in/out guidelines (Standard: 12:00 PM Check-in / 10:00 AM Check-out).
 
 ### 3.2 Module 2: Add-On Mountain Services
@@ -80,14 +80,15 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
   - Inclusion of trekking pole, packed lunch, guide fee, and forest permits if needed.
   - Per-person or group booking option.
 
-### 3.3 Module 3: Checkout, Payments & Compliance
-- **Unified Cart System:** Customer adds 1 Room + 1 Taxi pickup + 1 Trek package into a single seamless checkout.
-- **Indian Payment Gateway Support:**
-  - **Razorpay / PhonePe Payment Gateway:** UPI (GPay, PhonePe, Paytm, BHIM), Credit/Debit Cards, Net Banking.
-  - International Card support (Stripe or Razorpay International) for foreign spiritual seekers.
-- **Automated Invoicing & GST Calculation:**
-  - GST breakup (e.g., 12% on rooms above ₹1,000 threshold, 5% on restaurant food, 5% on transport).
-  - Instant PDF invoice generation.
+### 3.3 Module 3: Booking Request & Confirmation
+- **Unified Cart System:** Customer adds 1 Room + 1 Taxi pickup + 1 Trek package into a single booking request.
+- **No Online Payment:**
+  - The website does not collect card, UPI, netbanking or advance payments.
+  - Online payment and GST invoicing stay disabled until the business has a valid GST registration and a compliant payment setup.
+  - Reception confirms availability and final charges by phone or WhatsApp.
+- **Booking Summary Generation:**
+  - Itemized room, taxi, food and trek estimate.
+  - Printable booking confirmation and check-in folio.
 - **WhatsApp & SMS Notifications:**
   - Instant confirmation message with booking ID, Google Maps location pin, hotel emergency phone numbers, and driver details.
 
@@ -122,10 +123,10 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
    └───────► [Unified Booking Checkout] ◄──────┘
                      │
                      ▼
-             [Payment Gateway]
+          [Booking Request]
                      │
                      ▼
-          [Confirmation / Slip]
+          [Reception Confirmation / Summary]
 ```
 
 ### 4.1 Page 1: Homepage (`/`)
@@ -170,11 +171,9 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
 ### 4.4 Page 4: Unified Booking & Checkout (`/checkout`)
 - **Step 1 - Summary:** Selected room + chosen add-on services itemized.
 - **Step 2 - Guest Information:** Primary guest name, email, phone number (with WhatsApp flag), expected arrival time, special requests.
-- **Step 3 - Payment Choice:**
-  - *Option A:* Pay 100% (Instant confirmation).
-  - *Option B:* Pay 30% advance token (Balance payable upon arrival).
-- **Step 4 - Payment Gateway Modal:** Razorpay/PhonePe popup.
-- **Step 5 - Success Page:** Download PDF voucher, QR Code for instant check-in, button to add to Google Calendar.
+- **Step 3 - Booking Review:** Confirm room, add-on services, estimated stay amount and guest details.
+- **Step 4 - Submit Request:** No online payment modal; the request is recorded for reception follow-up.
+- **Step 5 - Confirmation Page:** Download/print the booking summary, QR code for check-in and contact details for reception.
 
 ### 4.5 Page 5: Admin PMS Dashboard (`/admin`)
 - **Dashboard Overview:** Today's arrivals, departures, current occupancy %, today's revenue.
@@ -193,12 +192,12 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
 
 | Layer | Recommended Choice | Justification |
 | :--- | :--- | :--- |
-| **Frontend Framework** | **Next.js 15 (App Router, React 19)** | Server-side rendering (SSR) for lightning-fast SEO (essential for ranking high on "Hotels in Jageshwar Dham"); rich interactive UI. |
+| **Frontend Framework** | **Next.js 16 (App Router, React 19)** | Server-side rendering (SSR) for lightning-fast SEO (essential for ranking high on "Hotels in Jageshwar Dham"); rich interactive UI. |
 | **Styling & Components** | **Tailwind CSS + shadcn/ui + Lucide Icons** | Clean, modern, accessible design system; fully responsive for mobile pilgrims on mountain 4G networks. |
 | **Backend & API** | **Next.js Server Actions & Route Handlers** | Seamless full-stack architecture inside one codebase; minimal maintenance overhead. |
 | **Database & ORM** | **PostgreSQL + Prisma ORM** (via **Supabase** or **Neon**) | Relational consistency is mandatory for room reservations to prevent race conditions / double bookings with transactional locks (`SELECT ... FOR UPDATE`). |
 | **Authentication** | **NextAuth.js (Auth.js) / Supabase Auth** | Role-based authentication (Admin, Reception, Customer). |
-| **Payment Gateway** | **Razorpay India / PhonePe Payment Gateway** | Best UPI conversion rates, domestic Indian debit/credit cards, automatic settlement, refund webhooks. |
+| **Payments** | **Not enabled in the current phase** | Public online payments and GST invoicing require valid GST registration and a server-side, webhook-verified payment provider. |
 | **Media & Asset Hosting** | **Cloudinary** | Automatic image compression and WebP conversion for fast loading on spotty mountain internet. |
 | **Communication / Alerts** | **WhatsApp Cloud API (via Twilio or AiSensy) + Resend (Email)** | Guests traveling in Uttarakhand check WhatsApp far more frequently than email. |
 | **Deployment & Hosting** | **Vercel** (Frontend/API) + **Supabase** (Database) | Zero-devops, edge caching across India (Mumbai/Delhi PoPs), free tier friendly to start. |
@@ -208,7 +207,7 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
 ## 6. Database Schema Design (Entity-Relationship)
 
 ```
-[User] 1 ────< [Booking] 1 ────< [Payment]
+[User] 1 ────< [Booking]
                    │
                    ├──── 1 ──< [BookingRoom] >── 1 ──── [Room]
                    │
@@ -223,11 +222,10 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
 1. `users` (id, name, email, phone, role: 'GUEST' | 'STAFF' | 'ADMIN')
 2. `rooms` (id, room_number, category, title, description, base_price, capacity_adults, capacity_children, amenities, photos, is_active)
 3. `room_pricing_rules` (id, room_id, start_date, end_date, price_multiplier, reason: 'SEASON' | 'WEEKEND')
-4. `bookings` (id, booking_number, guest_id, check_in, check_out, total_amount, advance_paid, balance_due, status: 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED')
+4. `bookings` (id, booking_number, guest_id, check_in, check_out, estimated_total, status: 'CONFIRMED' | 'CHECKED_IN' | 'COMPLETED' | 'CANCELLED')
 5. `booking_rooms` (id, booking_id, room_id, nightly_rate)
 6. `services` (id, type: 'TAXI' | 'FOOD' | 'TREK', name, description, price, unit: 'PER_TRIP' | 'PER_PERSON' | 'PER_MEAL')
 7. `service_bookings` (id, booking_id, service_id, scheduled_date, scheduled_time, quantity, unit_price, status, notes, assigned_vendor_name, assigned_vendor_phone)
-8. `payments` (id, booking_id, transaction_ref, gateway: 'RAZORPAY', amount, currency: 'INR', status: 'SUCCESS' | 'FAILED' | 'REFUNDED')
 
 ---
 
@@ -259,9 +257,9 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
 - Build interactive date-availability engine with conflict resolution.
 - Develop the unified cart (Room + Taxi + Food + Trek).
 
-### Phase 3: Payment Integration & WhatsApp Automation (Week 4)
-- Integrate Razorpay test/production environment (UPI, Netbanking, Cards).
-- Implement webhook handlers for verified payment status updates.
+### Phase 3: Booking Confirmation & WhatsApp Automation (Week 4)
+- Build the booking-request submission flow and printable booking summary.
+- Add reception confirmation follow-up and status tracking; keep online payments disabled.
 - Connect WhatsApp messaging template for booking receipts and location sharing.
 
 ### Phase 4: PMS Admin Dashboard (Week 5)
@@ -270,9 +268,9 @@ A custom **Direct Booking & Integrated Hospitality Platform (Website + PMS Admin
 - Build Service Dispatch board for drivers and mountain guides.
 
 ### Phase 5: Testing, Content Seeding & Go-Live (Week 6)
-- Test edge cases (double booking, payment dropouts, mobile responsiveness).
+- Test edge cases (double booking, failed booking requests, mobile responsiveness).
 - Seed real property photos, room descriptions, taxi rates, and trek itineraries.
-- Deploy to Vercel + Supabase, configure custom domain (e.g., `jageshwardhamresort.com`).
+- Deploy to Vercel + Supabase and configure the live domain `jageshwarstays.com` (apex and `www`).
 
 ---
 

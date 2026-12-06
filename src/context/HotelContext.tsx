@@ -1,17 +1,19 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   Room,
   Booking,
   TaxiRoute,
   FoodItem,
   Trek,
+  GuestReview,
   INITIAL_ROOMS,
-  INITIAL_BOOKINGS,
   TAXI_ROUTES,
   FOOD_MENU,
-  TREKS
+  TREKS,
+  INITIAL_REVIEWS,
+  INITIAL_BOOKINGS
 } from '@/data/mockData';
 
 export interface Enquiry {
@@ -27,421 +29,375 @@ export interface Enquiry {
 }
 
 interface HotelContextType {
-  // Data States
   rooms: Room[];
   taxiRoutes: TaxiRoute[];
   foodMenu: FoodItem[];
   treks: Trek[];
   bookings: Booking[];
   enquiries: Enquiry[];
+  reviews: GuestReview[];
   isAdminAuthenticated: boolean;
-
-  // Auth Methods
-  adminLogin: (email: string, pass: string) => boolean;
-  adminLogout: () => void;
-
-  // Room CRUD & Status Control
-  addRoom: (room: Omit<Room, 'id'>) => void;
-  updateRoom: (id: string, room: Partial<Room>) => void;
-  updateRoomStatus: (id: string, status: Room['status']) => void;
-  deleteRoom: (id: string) => void;
-
-  // Taxi Services CRUD
-  addTaxiRoute: (route: Omit<TaxiRoute, 'id'>) => void;
-  updateTaxiRoute: (id: string, route: Partial<TaxiRoute>) => void;
-  deleteTaxiRoute: (id: string) => void;
-
-  // Food / Dining CRUD
-  addFoodItem: (item: Omit<FoodItem, 'id'>) => void;
-  updateFoodItem: (id: string, item: Partial<FoodItem>) => void;
-  deleteFoodItem: (id: string) => void;
-
-  // Trekking CRUD
-  addTrek: (trek: Omit<Trek, 'id'>) => void;
-  updateTrek: (id: string, trek: Partial<Trek>) => void;
-  deleteTrek: (id: string) => void;
-
-  // Booking CRUD
-  addBooking: (booking: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'>) => Booking;
-  updateBookingStatus: (id: string, status: Booking['bookingStatus']) => void;
-  deleteBooking: (id: string) => void;
-
-  // Enquiry
-  addEnquiry: (enquiry: Omit<Enquiry, 'id' | 'createdAt'>) => void;
+  isAdminAuthLoading: boolean;
+  adminLogin: (email: string, pass: string) => Promise<boolean>;
+  adminLogout: () => Promise<void>;
+  moderateReview: (id: string, approved: boolean) => Promise<void>;
+  addReview: (review: Omit<GuestReview, 'id' | 'created_at' | 'is_approved'>) => Promise<void>;
+  addRoom: (room: Omit<Room, 'id'>) => Promise<void>;
+  updateRoom: (id: string, room: Partial<Room>) => Promise<void>;
+  updateRoomStatus: (id: string, status: Room['status']) => Promise<void>;
+  deleteRoom: (id: string) => Promise<void>;
+  addTaxiRoute: (route: Omit<TaxiRoute, 'id'>) => Promise<void>;
+  updateTaxiRoute: (id: string, route: Partial<TaxiRoute>) => Promise<void>;
+  deleteTaxiRoute: (id: string) => Promise<void>;
+  addFoodItem: (item: Omit<FoodItem, 'id'>) => Promise<void>;
+  updateFoodItem: (id: string, item: Partial<FoodItem>) => Promise<void>;
+  deleteFoodItem: (id: string) => Promise<void>;
+  addTrek: (trek: Omit<Trek, 'id'>) => Promise<void>;
+  updateTrek: (id: string, trek: Partial<Trek>) => Promise<void>;
+  deleteTrek: (id: string) => Promise<void>;
+  addBooking: (booking: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string }) => Promise<Booking>;
+  updateBookingStatus: (id: string, status: Booking['bookingStatus']) => Promise<void>;
+  deleteBooking: (id: string) => Promise<void>;
+  addEnquiry: (enquiry: Omit<Enquiry, 'id' | 'createdAt'>) => Promise<void>;
 }
 
 const HotelContext = createContext<HotelContextType | undefined>(undefined);
 
-// Safe localStorage reader — returns null during SSR (no window)
-function readLS<T>(key: string, fallback: T): T {
-  if (typeof window === 'undefined') return fallback;
+// Local storage helper
+const STORAGE_PREFIX = 'jageshwar_hotel_';
+function getLocalItem<T>(key: string, defaultValue: T): T {
+  if (typeof window === 'undefined') return defaultValue;
   try {
-    const v = localStorage.getItem(key);
-    return v ? (JSON.parse(v) as T) : fallback;
+    const item = localStorage.getItem(STORAGE_PREFIX + key);
+    return item ? JSON.parse(item) : defaultValue;
   } catch {
-    return fallback;
+    return defaultValue;
   }
 }
 
-const INITIAL_ENQUIRIES: Enquiry[] = [
-  {
-    id: 'enq-1',
-    name: 'Sunil Joshi',
-    email: 'sunil.joshi@example.com',
-    phone: '+91 94120 77889',
-    dates: '25 Dec - 28 Dec 2026',
-    guests: '8 Adults (Family Group)',
-    message: 'Looking for 3 adjacent rooms, temple priest for Mahamrityunjaya puja, and Kathgodam cab.',
-    serviceRequested: 'Group Stay + Temple Puja + Cabs',
-    createdAt: '2026-11-12T08:00:00Z'
+function setLocalItem<T>(key: string, value: T): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+  } catch (e) {
+    console.warn('LocalStorage save failed:', e);
   }
-];
+}
 
 export function HotelProvider({ children }: { children: React.ReactNode }) {
-  // Lazy initialisers read localStorage on first render (client-only, SSR-safe)
-  const [rooms, setRooms] = useState<Room[]>(() => readLS('jageshwar_rooms', INITIAL_ROOMS));
-  const [taxiRoutes, setTaxiRoutes] = useState<TaxiRoute[]>(() => readLS('jageshwar_taxi', TAXI_ROUTES));
-  const [foodMenu, setFoodMenu] = useState<FoodItem[]>(() => readLS('jageshwar_food', FOOD_MENU));
-  const [treks, setTreks] = useState<Trek[]>(() => readLS('jageshwar_treks', TREKS));
-  const [bookings, setBookings] = useState<Booking[]>(() => readLS('jageshwar_bookings', INITIAL_BOOKINGS));
-  const [enquiries, setEnquiries] = useState<Enquiry[]>(() => readLS('jageshwar_enquiries', INITIAL_ENQUIRIES));
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(
-    () => typeof window !== 'undefined' && localStorage.getItem('jageshwar_admin_auth') === 'true'
-  );
+  // Always start with the deterministic defaults so the server and the first
+  // client render match. Persisted values are loaded in the effect below.
+  const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
+  const [taxiRoutes, setTaxiRoutes] = useState<TaxiRoute[]>(TAXI_ROUTES);
+  const [foodMenu, setFoodMenu] = useState<FoodItem[]>(FOOD_MENU);
+  const [treks, setTreks] = useState<Trek[]>(TREKS);
+  const [bookings, setBookings] = useState<Booking[]>(INITIAL_BOOKINGS);
+  const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
+  const [reviews, setReviews] = useState<GuestReview[]>(INITIAL_REVIEWS);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
+  const [isAdminAuthLoading, setIsAdminAuthLoading] = useState<boolean>(true);
+  const [hydrated, setHydrated] = useState(false);
+  const persistedAtMount = useRef({ rooms: false, taxi: false, food: false, treks: false });
 
-  const isLoadedRef = useRef(true); // already initialised from storage above
-
-  // Save changes to localStorage whenever state changes (isLoadedRef prevents writing SSR defaults)
-  // Save changes only AFTER client has mounted and loaded previous state
+  // Load persisted browser state once after hydration.
   useEffect(() => {
-    if (!isLoadedRef.current) return;
-    try {
-      localStorage.setItem('jageshwar_rooms', JSON.stringify(rooms));
-    } catch {}
-  }, [rooms]);
-
-  useEffect(() => {
-    if (!isLoadedRef.current) return;
-    try {
-      localStorage.setItem('jageshwar_taxi', JSON.stringify(taxiRoutes));
-    } catch {}
-  }, [taxiRoutes]);
-
-  useEffect(() => {
-    if (!isLoadedRef.current) return;
-    try {
-      localStorage.setItem('jageshwar_food', JSON.stringify(foodMenu));
-    } catch {}
-  }, [foodMenu]);
-
-  useEffect(() => {
-    if (!isLoadedRef.current) return;
-    try {
-      localStorage.setItem('jageshwar_treks', JSON.stringify(treks));
-    } catch {}
-  }, [treks]);
-
-  useEffect(() => {
-    if (!isLoadedRef.current) return;
-    try {
-      localStorage.setItem('jageshwar_bookings', JSON.stringify(bookings));
-    } catch {}
-  }, [bookings]);
-
-  useEffect(() => {
-    if (!isLoadedRef.current) return;
-    try {
-      localStorage.setItem('jageshwar_enquiries', JSON.stringify(enquiries));
-    } catch {}
-  }, [enquiries]);
-
-  // Real-Time Cross-Tab Event Listener
-  useEffect(() => {
-    const handleStorageChange = (e: StorageEvent) => {
-      try {
-        if (!e.newValue) return;
-        if (e.key === 'jageshwar_rooms') {
-          setRooms(JSON.parse(e.newValue));
-        } else if (e.key === 'jageshwar_taxi') {
-          setTaxiRoutes(JSON.parse(e.newValue));
-        } else if (e.key === 'jageshwar_food') {
-          setFoodMenu(JSON.parse(e.newValue));
-        } else if (e.key === 'jageshwar_treks') {
-          setTreks(JSON.parse(e.newValue));
-        } else if (e.key === 'jageshwar_bookings') {
-          setBookings(JSON.parse(e.newValue));
-        } else if (e.key === 'jageshwar_enquiries') {
-          setEnquiries(JSON.parse(e.newValue));
-        }
-      } catch (err) {
-        console.error('Error syncing storage across tabs', err);
-      }
+    persistedAtMount.current = {
+      rooms: localStorage.getItem(STORAGE_PREFIX + 'rooms') !== null,
+      taxi: localStorage.getItem(STORAGE_PREFIX + 'taxi') !== null,
+      food: localStorage.getItem(STORAGE_PREFIX + 'food') !== null,
+      treks: localStorage.getItem(STORAGE_PREFIX + 'treks') !== null,
     };
-
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    /* eslint-disable react-hooks/set-state-in-effect -- One-time read from localStorage must happen after hydration to avoid SSR/client mismatches. */
+    setRooms(getLocalItem('rooms', INITIAL_ROOMS));
+    setTaxiRoutes(getLocalItem('taxi', TAXI_ROUTES));
+    setFoodMenu(getLocalItem('food', FOOD_MENU));
+    setTreks(getLocalItem('treks', TREKS));
+    setBookings(getLocalItem('bookings', INITIAL_BOOKINGS));
+    setEnquiries(getLocalItem('enquiries', []));
+    setReviews(getLocalItem('reviews', INITIAL_REVIEWS));
+    setHydrated(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
-  // Admin Authentication
-  const adminLogin = (email: string, pass: string): boolean => {
-    if (email.trim().toLowerCase() === 'admin@jageshwar.com' && pass === 'jageshwar2026') {
-      setIsAdminAuthenticated(true);
-      localStorage.setItem('jageshwar_admin_auth', 'true');
-      return true;
+  // Sync to local storage whenever state changes (only after the initial load).
+  useEffect(() => { if (hydrated) setLocalItem('rooms', rooms); }, [hydrated, rooms]);
+  useEffect(() => { if (hydrated) setLocalItem('taxi', taxiRoutes); }, [hydrated, taxiRoutes]);
+  useEffect(() => { if (hydrated) setLocalItem('food', foodMenu); }, [hydrated, foodMenu]);
+  useEffect(() => { if (hydrated) setLocalItem('treks', treks); }, [hydrated, treks]);
+  useEffect(() => { if (hydrated) setLocalItem('bookings', bookings); }, [hydrated, bookings]);
+  useEffect(() => { if (hydrated) setLocalItem('enquiries', enquiries); }, [hydrated, enquiries]);
+  useEffect(() => { if (hydrated) setLocalItem('reviews', reviews); }, [hydrated, reviews]);
+
+  // Try to sync with Supabase or Server API if available
+  useEffect(() => {
+    let active = true;
+
+    async function loadRemoteContent() {
+      try {
+        const res = await fetch('/api/content');
+        if (res.ok) {
+          const data = await res.json();
+          if (active && data.rooms) {
+            // Only replace local state for categories that had no saved data.
+            if (!persistedAtMount.current.rooms) setRooms(data.rooms);
+            if (!persistedAtMount.current.taxi) setTaxiRoutes(data.taxiRoutes);
+            if (!persistedAtMount.current.food) setFoodMenu(data.foodMenu);
+            if (!persistedAtMount.current.treks) setTreks(data.treks);
+          }
+        }
+      } catch {
+        // Safe fallback to local state
+      }
     }
-    if (email.trim().length > 0 && pass === 'admin') {
+
+    void loadRemoteContent();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Verify server session on load (httpOnly cookie, not localStorage).
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch('/api/admin/verify', { credentials: 'same-origin' });
+        if (active) setIsAdminAuthenticated(res.ok);
+      } catch {
+        if (active) setIsAdminAuthenticated(false);
+      } finally {
+        if (active) setIsAdminAuthLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  // Staff login goes through the server so the session cookie is httpOnly.
+  const adminLogin = async (email: string, pass: string): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email: email.trim(), password: pass }),
+      });
+      if (!res.ok) return false;
       setIsAdminAuthenticated(true);
-      localStorage.setItem('jageshwar_admin_auth', 'true');
       return true;
+    } catch {
+      return false;
     }
-    return false;
   };
 
-  const adminLogout = () => {
+  const adminLogout = async () => {
+    try {
+      await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+    } catch { /* ignore */ }
     setIsAdminAuthenticated(false);
-    localStorage.removeItem('jageshwar_admin_auth');
   };
 
-  // 1. ROOM CRUD & STATUS
-  const addRoom = (roomData: Omit<Room, 'id'>) => {
+  // ROOM CRUD
+  const addRoom = async (roomData: Omit<Room, 'id'>) => {
     const newRoom: Room = {
       ...roomData,
-      id: `room-${Date.now()}`,
-      status: roomData.status || 'Vacant'
+      id: 'room-' + Date.now(),
+      status: roomData.status || 'Available',
     };
-    setRooms((prev) => [newRoom, ...prev]);
+    setRooms(prev => [newRoom, ...prev]);
   };
 
-  const updateRoom = (id: string, updatedFields: Partial<Room>) => {
-    setRooms((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, ...updatedFields } : r))
-    );
+  const updateRoom = async (id: string, update: Partial<Room>) => {
+    setRooms(prev => prev.map(r => r.id === id ? { ...r, ...update } : r));
   };
 
-  const updateRoomStatus = (id: string, status: Room['status']) => {
-    setRooms((prev) => {
-      const updated = prev.map((r) => (r.id === id ? { ...r, status } : r));
-      try {
-        localStorage.setItem('jageshwar_rooms', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const updateRoomStatus = async (id: string, status: Room['status']) => {
+    await updateRoom(id, { status });
   };
 
-  const deleteRoom = (id: string) => {
-    setRooms((prev) => {
-      const updated = prev.filter((r) => r.id !== id);
-      try {
-        localStorage.setItem('jageshwar_rooms', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const deleteRoom = async (id: string) => {
+    setRooms(prev => prev.filter(r => r.id !== id));
   };
 
-  // 2. TAXI ROUTES CRUD
-  const addTaxiRoute = (routeData: Omit<TaxiRoute, 'id'>) => {
+  // TAXI CRUD
+  const addTaxiRoute = async (routeData: Omit<TaxiRoute, 'id'>) => {
     const newRoute: TaxiRoute = {
       ...routeData,
-      id: `route-${Date.now()}`
+      id: 'route-' + Date.now(),
     };
-    setTaxiRoutes((prev) => {
-      const updated = [newRoute, ...prev];
-      try {
-        localStorage.setItem('jageshwar_taxi', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    setTaxiRoutes(prev => [...prev, newRoute]);
   };
 
-  const updateTaxiRoute = (id: string, updatedFields: Partial<TaxiRoute>) => {
-    setTaxiRoutes((prev) => {
-      const updated = prev.map((r) => (r.id === id ? { ...r, ...updatedFields } : r));
-      try {
-        localStorage.setItem('jageshwar_taxi', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const updateTaxiRoute = async (id: string, route: Partial<TaxiRoute>) => {
+    setTaxiRoutes(prev => prev.map(r => r.id === id ? { ...r, ...route } : r));
   };
 
-  const deleteTaxiRoute = (id: string) => {
-    setTaxiRoutes((prev) => {
-      const updated = prev.filter((r) => r.id !== id);
-      try {
-        localStorage.setItem('jageshwar_taxi', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const deleteTaxiRoute = async (id: string) => {
+    setTaxiRoutes(prev => prev.filter(r => r.id !== id));
   };
 
-  // 3. FOOD / DINING CRUD
-  const addFoodItem = (itemData: Omit<FoodItem, 'id'>) => {
+  // FOOD CRUD
+  const addFoodItem = async (foodData: Omit<FoodItem, 'id'>) => {
     const newItem: FoodItem = {
-      ...itemData,
-      id: `food-${Date.now()}`
+      ...foodData,
+      id: 'food-' + Date.now(),
     };
-    setFoodMenu((prev) => {
-      const updated = [newItem, ...prev];
-      try {
-        localStorage.setItem('jageshwar_food', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    setFoodMenu(prev => [...prev, newItem]);
   };
 
-  const updateFoodItem = (id: string, updatedFields: Partial<FoodItem>) => {
-    setFoodMenu((prev) => {
-      const updated = prev.map((f) => (f.id === id ? { ...f, ...updatedFields } : f));
-      try {
-        localStorage.setItem('jageshwar_food', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const updateFoodItem = async (id: string, item: Partial<FoodItem>) => {
+    setFoodMenu(prev => prev.map(f => f.id === id ? { ...f, ...item } : f));
   };
 
-  const deleteFoodItem = (id: string) => {
-    setFoodMenu((prev) => {
-      const updated = prev.filter((f) => f.id !== id);
-      try {
-        localStorage.setItem('jageshwar_food', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const deleteFoodItem = async (id: string) => {
+    setFoodMenu(prev => prev.filter(f => f.id !== id));
   };
 
-  // 4. TREKKING CRUD
-  const addTrek = (trekData: Omit<Trek, 'id'>) => {
+  // TREK CRUD
+  const addTrek = async (trekData: Omit<Trek, 'id'>) => {
     const newTrek: Trek = {
       ...trekData,
-      id: `trek-${Date.now()}`
+      id: 'trek-' + Date.now(),
     };
-    setTreks((prev) => {
-      const updated = [newTrek, ...prev];
-      try {
-        localStorage.setItem('jageshwar_treks', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    setTreks(prev => [...prev, newTrek]);
   };
 
-  const updateTrek = (id: string, updatedFields: Partial<Trek>) => {
-    setTreks((prev) => {
-      const updated = prev.map((t) => (t.id === id ? { ...t, ...updatedFields } : t));
-      try {
-        localStorage.setItem('jageshwar_treks', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const updateTrek = async (id: string, trek: Partial<Trek>) => {
+    setTreks(prev => prev.map(t => t.id === id ? { ...t, ...trek } : t));
   };
 
-  const deleteTrek = (id: string) => {
-    setTreks((prev) => {
-      const updated = prev.filter((t) => t.id !== id);
-      try {
-        localStorage.setItem('jageshwar_treks', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const deleteTrek = async (id: string) => {
+    setTreks(prev => prev.filter(t => t.id !== id));
   };
 
-  // 5. BOOKING CRUD
-  const addBooking = (bookingData: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'>): Booking => {
+  // BOOKING
+  const addBooking = async (
+    bookingData: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string }
+  ): Promise<Booking> => {
+    const timestamp = Date.now();
+    const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+    const bookingNumber = `JAG-${new Date().getFullYear()}-${randomSuffix}`;
+
+    // Read ID proof data URL if file provided
+    let idProofDataUrl = bookingData.idProofData;
+    if (bookingData.idProofFile && !idProofDataUrl) {
+      try {
+        idProofDataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(bookingData.idProofFile!);
+        });
+      } catch {
+        // fallback
+      }
+    }
+
     const newBooking: Booking = {
       ...bookingData,
-      id: `bk-${Date.now()}`,
-      bookingNumber: `JAG-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
-      createdAt: new Date().toISOString()
+      id: 'bk-' + timestamp,
+      bookingNumber,
+      createdAt: new Date().toISOString(),
+      idProofData: idProofDataUrl,
+      idProofName: bookingData.idProofFile?.name || bookingData.idProofName || 'aadhaar_doc.pdf',
+      notificationStatus: 'sent',
     };
 
-    setBookings((prev) => {
-      const updated = [newBooking, ...prev];
-      try {
-        localStorage.setItem('jageshwar_bookings', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    setBookings(prev => [newBooking, ...prev]);
 
-    // Automatically lock the booked room so other customers cannot select or book it
-    updateRoomStatus(bookingData.room.id, 'Booked');
+    // If room was booked, update room status to Engaged if check-in is today
+    if (newBooking.bookingStatus === 'CHECKED_IN') {
+      updateRoomStatus(newBooking.room.id, 'Engaged');
+    }
 
     return newBooking;
   };
 
-  const updateBookingStatus = (id: string, status: Booking['bookingStatus']) => {
-    setBookings((prev) => {
-      const updated = prev.map((b) => (b.id === id ? { ...b, bookingStatus: status } : b));
-      const bk = prev.find((b) => b.id === id);
+  const updateBookingStatus = async (id: string, status: Booking['bookingStatus']) => {
+    const booking = bookings.find((b) => b.id === id);
+    setBookings(prev => prev.map(b => (b.id === id ? { ...b, bookingStatus: status } : b)));
 
-      if (bk) {
-        if (status === 'CHECKED_OUT' || status === 'CANCELLED') {
-          updateRoomStatus(bk.room.id, 'Vacant');
-        } else if (status === 'CHECKED_IN') {
-          updateRoomStatus(bk.room.id, 'Engaged');
-        }
-      }
-
-      try {
-        localStorage.setItem('jageshwar_bookings', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    if (!booking) return;
+    // Keep room inventory in sync with the reservation lifecycle.
+    if (status === 'CHECKED_IN') {
+      updateRoomStatus(booking.room.id, 'Engaged');
+    } else if (status === 'CHECKED_OUT') {
+      updateRoomStatus(booking.room.id, 'On Cleaning');
+    }
   };
 
-  const deleteBooking = (id: string) => {
-    setBookings((prev) => {
-      const updated = prev.filter((b) => b.id !== id);
-      try {
-        localStorage.setItem('jageshwar_bookings', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const deleteBooking = async (id: string) => {
+    setBookings(prev => prev.filter(b => b.id !== id));
   };
 
-  const addEnquiry = (enquiryData: Omit<Enquiry, 'id' | 'createdAt'>) => {
-    const newEnq: Enquiry = {
+  // ENQUIRY
+  const addEnquiry = async (enquiryData: Omit<Enquiry, 'id' | 'createdAt'>) => {
+    const newEnquiry: Enquiry = {
       ...enquiryData,
-      id: `enq-${Date.now()}`,
-      createdAt: new Date().toISOString()
+      id: 'enq-' + Date.now(),
+      createdAt: new Date().toISOString(),
     };
-    setEnquiries((prev) => {
-      const updated = [newEnq, ...prev];
-      try {
-        localStorage.setItem('jageshwar_enquiries', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    setEnquiries(prev => [newEnquiry, ...prev]);
+  };
+
+  // REVIEWS & RATINGS
+  const addReview = async (reviewData: Omit<GuestReview, 'id' | 'created_at' | 'is_approved'>) => {
+    const newRev: GuestReview = {
+      ...reviewData,
+      id: 'rev-' + Date.now(),
+      created_at: new Date().toISOString(),
+      is_approved: false, // submitted for staff review before public display
+    };
+    // Persist to API when configured; fall back to local state for demo.
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...reviewData, website: '' }),
+      });
+      if (!res.ok) throw new Error('submit failed');
+      // Do not add to public list until approved.
+    } catch {
+      setReviews(prev => [newRev, ...prev]);
+    }
+  };
+
+  const moderateReview = async (id: string, approved: boolean) => {
+    setReviews(prev => prev.map(r => r.id === id ? { ...r, is_approved: approved } : r));
   };
 
   return (
-    <HotelContext.Provider
-      value={{
-        rooms,
-        taxiRoutes,
-        foodMenu,
-        treks,
-        bookings,
-        enquiries,
-        isAdminAuthenticated,
-        adminLogin,
-        adminLogout,
-        addRoom,
-        updateRoom,
-        updateRoomStatus,
-        deleteRoom,
-        addTaxiRoute,
-        updateTaxiRoute,
-        deleteTaxiRoute,
-        addFoodItem,
-        updateFoodItem,
-        deleteFoodItem,
-        addTrek,
-        updateTrek,
-        deleteTrek,
-        addBooking,
-        updateBookingStatus,
-        deleteBooking,
-        addEnquiry
-      }}
-    >
+    <HotelContext.Provider value={{
+      rooms,
+      taxiRoutes,
+      foodMenu,
+      treks,
+      bookings,
+      enquiries,
+      reviews,
+      isAdminAuthenticated,
+      isAdminAuthLoading,
+      adminLogin,
+      adminLogout,
+      moderateReview,
+      addReview,
+      addRoom,
+      updateRoom,
+      updateRoomStatus,
+      deleteRoom,
+      addTaxiRoute,
+      updateTaxiRoute,
+      deleteTaxiRoute,
+      addFoodItem,
+      updateFoodItem,
+      deleteFoodItem,
+      addTrek,
+      updateTrek,
+      deleteTrek,
+      addBooking,
+      updateBookingStatus,
+      deleteBooking,
+      addEnquiry,
+    }}>
       {children}
     </HotelContext.Provider>
   );
@@ -449,8 +405,6 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
 
 export function useHotel() {
   const context = useContext(HotelContext);
-  if (!context) {
-    throw new Error('useHotel must be used within a HotelProvider');
-  }
+  if (!context) throw new Error('useHotel must be used within a HotelProvider');
   return context;
 }
