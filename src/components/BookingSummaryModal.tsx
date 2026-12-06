@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Booking, getOwnerWhatsAppAlertUrl, getOwnerEmailAlertUrl } from '@/data/mockData';
 import { CONTACT } from '@/lib/site';
@@ -11,8 +10,6 @@ interface BookingSummaryModalProps {
 }
 
 export default function BookingSummaryModal({ booking, onClose }: BookingSummaryModalProps) {
-  const [emailStatus, setEmailStatus] = useState<string | null>(null);
-
   const handlePrint = () => {
     window.print();
   };
@@ -22,25 +19,6 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
 
   // Email Alert URL for Owner (jageshwarstays@gmail.com)
   const ownerEmailUrl = getOwnerEmailAlertUrl(booking);
-
-  // Guest WhatsApp Voucher URL
-  const cleanPhone = booking.guestPhone.replace(/\D/g, '');
-  const guestWhatsAppText = `🙏 *Namaste ${booking.guestName}!*\nYour stay request at *Jageshwar Dham Retreat* has been received.\n\n📌 *Booking Ref:* ${booking.bookingNumber}\n📅 *Dates:* ${booking.checkIn} to ${booking.checkOut} (${booking.nights} Nights)\n🛏️ *Room:* ${booking.room.name}\n💰 *Estimated Stay Amount:* ₹${booking.totalAmount.toLocaleString('en-IN')}\n\n📍 *Location:* Main Temple Road, Jageshwar Dham (Near Shiva Temple Complex)\n📞 Reception / Owner: ${CONTACT.phone}\n✉️ Email: ${CONTACT.email}\n\nOur reception team will contact you to confirm availability and final charges. No online payment has been collected on this website.`;
-  const guestWhatsAppUrl = `https://wa.me/${cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone}?text=${encodeURIComponent(guestWhatsAppText)}`;
-
-  // Guest Gmail link
-  const emailSubject = `Booking Confirmation: ${booking.bookingNumber} - Jageshwar Dham Retreat`;
-  const emailBody = `Dear ${booking.guestName},\n\nThank you for choosing Jageshwar Dham Retreat for your sacred pilgrimage and mountain stay.\n\n--- BOOKING DETAILS ---\nBooking Number: ${booking.bookingNumber}\nCheck-in Date: ${booking.checkIn} (12:00 PM)\nCheck-out Date: ${booking.checkOut} (10:00 AM)\nRoom: ${booking.room.name} (${booking.room.category})\nTemple Distance: ${booking.room.distanceFromTemple}\nGuests: ${booking.adults} Adults, ${booking.children} Children\n\n--- ESTIMATED STAY AMOUNT ---\nEstimated Total: ₹${booking.totalAmount.toLocaleString('en-IN')}\n\nNo online payment has been collected on this website. Our reception team will contact you to confirm availability and final charges.\n\n--- HOTEL AMENITIES ---\n- Free High-Speed Wi-Fi\n- 24/7 Hot Water Geyser\n- Electric Kettle with Kumaoni Teas\n- Room Heaters & Woolen Quilts\n- Temple Darshan Assistance\n\nHotel Address: ${`${CONTACT.address.streetAddress}, ${CONTACT.address.addressLocality}, ${CONTACT.address.addressRegion} ${CONTACT.address.postalCode}`}\nOwner/Reception Phone: ${CONTACT.phone}\nOwner Email: ${CONTACT.email}\n\nHar Har Mahadev!`;
-
-  const gmailWebComposeUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(booking.guestEmail)}&su=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
-
-  const handleSendGmail = () => {
-    setEmailStatus('Opening Gmail confirmation...');
-    window.open(gmailWebComposeUrl, '_blank');
-    setTimeout(() => {
-      setEmailStatus('✓ Booking details sent to Gmail!');
-    }, 1500);
-  };
 
   // QR code for quick check-in verification
   const checkinQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(`JAG-CHECKIN:${booking.bookingNumber}:${booking.guestName}:${booking.room.name}`)}&bgcolor=FFFFFF&color=0B2B20&margin=1`;
@@ -84,10 +62,7 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-emerald-900">Instant Notifications:</span>
-              {emailStatus && (
-                <span className="text-emerald-700 font-medium text-[11px]">{emailStatus}</span>
-              )}
+              <span className="font-bold text-emerald-900">Instant Owner Notifications:</span>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {/* Owner WhatsApp alert */}
@@ -110,26 +85,6 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
                 title="Send Alert to Owner Email (jageshwarstays@gmail.com)"
               >
                 <span>✉️ Email Alert to Owner</span>
-              </a>
-
-              {/* Guest Gmail receipt */}
-              <button
-                onClick={handleSendGmail}
-                className="bg-white hover:bg-stone-50 border border-stone-300 text-stone-800 font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
-                title="Send confirmation to guest Gmail"
-              >
-                <span>✉️ Send to Guest Gmail</span>
-              </button>
-
-              {/* Guest WhatsApp voucher */}
-              <a
-                href={guestWhatsAppUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-stone-800 hover:bg-stone-900 text-white font-bold text-[11px] px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1"
-                title="Send confirmation to guest WhatsApp"
-              >
-                <span>💬 Send Confirmation to Guest</span>
               </a>
             </div>
           </div>
