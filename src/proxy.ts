@@ -97,13 +97,25 @@ export async function proxy(request: NextRequest) {
         pathname.startsWith(path),
       );
     if (limitedPath) {
-      const limit =
-        limitedPath === "/api/admin/login"
+      // Guests get a tight budget; an authenticated staff session does not, or
+      // a busy reception would be locked out after a handful of check-ins.
+      const staffSession = await verifySessionToken(
+        request.cookies.get(sessionCookie.name)?.value,
+      );
+      const limit = staffSession
+        ? 300
+        : limitedPath === "/api/admin/login"
           ? 10
           : limitedPath === "/api/feedback"
             ? 6
             : 8;
-      if (rateLimited(`${limitedPath}:${clientKey(request)}`, limit, 10 * 60 * 1000)) {
+      if (
+        rateLimited(
+          `${limitedPath}:${staffSession ? "staff" : "guest"}:${clientKey(request)}`,
+          limit,
+          10 * 60 * 1000,
+        )
+      ) {
         return NextResponse.json(
           { error: "Too many requests. Please wait a few minutes and try again." },
           { status: 429, headers: { ...securityHeaders, "Retry-After": "600" } },
