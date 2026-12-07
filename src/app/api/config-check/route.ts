@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { envAdminCredentials, isBuiltInAdminEnabled, isDemoAdminEnabled } from "@/lib/admin";
 import { hasSessionSecret } from "@/lib/session";
 
@@ -14,6 +15,7 @@ export async function GET() {
   const sessionSecretConfigured = hasSessionSecret();
   const envAdminConfigured = Boolean(envAdminCredentials());
   const supabaseConfigured = isSupabaseConfigured();
+  const serverStorageConfigured = isServerSupabaseConfigured();
   const builtInAdminConfigured = isBuiltInAdminEnabled();
   const demoAdminEnabled = isDemoAdminEnabled();
 
@@ -24,6 +26,10 @@ export async function GET() {
       envAdminConfigured,
       builtInAdminConfigured,
       supabaseConfigured,
+      serverStorageConfigured,
+      bookingStorageConfigured: serverStorageConfigured,
+      reviewStorageConfigured: serverStorageConfigured,
+      contentStorageConfigured: serverStorageConfigured,
       demoAdminEnabled,
       canStaffLogin:
         sessionSecretConfigured &&

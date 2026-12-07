@@ -2,7 +2,20 @@ import { NextResponse } from 'next/server';
 import { createServerClient, isAuthorizedAdmin } from '@/lib/supabase/server';
 
 const maxIdSize = 5 * 1024 * 1024;
-const allowedIdTypes = new Set(['application/pdf', 'image/jpeg', 'image/png']);
+const allowedIdTypes = new Set([
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/heic',
+  'image/heif',
+]);
+
+const idBucket = 'guest-id-documents';
+
+function safeIdFileName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-120) || 'document';
+}
 
 async function sendBookingAlert(booking: Record<string, unknown>, bookingNumber: string) {
   const to = process.env.WHATSAPP_ADMIN_TO || '917351748836';
@@ -79,7 +92,7 @@ export async function GET(request: Request) {
       const booking = mapBooking(row);
       if (row.id_proof_path) {
         const { data: signed } = await createServerClient().storage
-          .from('guest-id-documents')
+          .from(idBucket)
           .createSignedUrl(row.id_proof_path, 60 * 60);
         if (signed?.signedUrl) booking.idProofUrl = signed.signedUrl;
       }
@@ -121,12 +134,12 @@ export async function POST(request: Request) {
 
     if (idFile instanceof File) {
       if (!allowedIdTypes.has(idFile.type) || idFile.size > maxIdSize) {
-        return NextResponse.json({ error: 'Identity document must be a PDF, JPEG, or PNG up to 5 MB.' }, { status: 400 });
+        return NextResponse.json({ error: 'Identity document must be a PDF or image up to 5 MB.' }, { status: 400 });
       }
-      const safeName = idFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-120) || 'document';
+      const safeName = safeIdFileName(idFile.name);
       uploadedPath = `${crypto.randomUUID()}-${safeName}`;
       const { error: uploadError } = await createServerClient().storage
-        .from('guest-id-documents')
+        .from(idBucket)
         .upload(uploadedPath, idFile, { contentType: idFile.type, upsert: false });
       if (uploadError) throw uploadError;
     }
@@ -154,9 +167,15 @@ export async function POST(request: Request) {
       .eq('id', data.id);
     if (notificationUpdateError) throw notificationUpdateError;
 
+    const created = mapBooking(data);
+    if (uploadedPath) {
+      const { data: signed } = await supabase.storage.from(idBucket).createSignedUrl(uploadedPath, 60 * 60);
+      if (signed?.signedUrl) created.idProofUrl = signed.signedUrl;
+    }
+
     return NextResponse.json({
       booking: {
-        ...mapBooking(data),
+        ...created,
         notificationStatus: alert.status,
         ...(alert.status === 'failed' ? { notificationError: alert.error } : {}),
       },
@@ -200,6 +219,106 @@ export async function PATCH(request: Request) {
   }
 }
 
+export async function PUT(request: Request) {
+  let uploadedPath: string | undefined;
+  try {
+    if (!(await isAuthorizedAdmin(request))) {
+      return NextResponse.json({ error: 'Admin access required.' }, { status: 403 });
+    }
+
+    const form = await request.formData();
+    const id = form.get('id');
+    const rawType = form.get('idProofType');
+    const rawNumber = form.get('idProofNumber');
+    const idFile = form.get('idProof');
+    if (typeof id !== 'string' || !id) {
+      return NextResponse.json({ error: 'Booking ID is required.' }, { status: 400 });
+    }
+
+    const { cleanText } = await import('@/lib/validation');
+    const allowedTypes = new Set(['AADHAAR', 'PAN', 'DRIVING_LICENSE', 'PASSPORT', 'VOTER_ID', 'OTHER']);
+    const idProofType = cleanText(rawType, 30, 'ID document type').toUpperCase();
+    if (!allowedTypes.has(idProofType)) {
+      return NextResponse.json({ error: 'Select a valid ID document type.' }, { status: 400 });
+    }
+    const idProofNumber = cleanText(rawNumber, 40, 'ID document number', false);
+
+    const supabase = createServerClient();
+    const { data: row, error: readError } = await supabase
+      .from('bookings')
+      .select('payload, id_proof_path')
+      .eq('id', id)
+      .single();
+    if (readError) throw readError;
+
+    if (idFile instanceof File) {
+      if (!allowedIdTypes.has(idFile.type) || idFile.size > maxIdSize) {
+        return NextResponse.json({ error: 'Identity document must be a PDF or image up to 5 MB.' }, { status: 400 });
+      }
+      uploadedPath = `${crypto.randomUUID()}-${safeIdFileName(idFile.name)}`;
+      const { error: uploadError } = await supabase.storage
+        .from(idBucket)
+        .upload(uploadedPath, idFile, { contentType: idFile.type, upsert: false });
+      if (uploadError) throw uploadError;
+    }
+
+    const existingPayload = (row.payload ?? {}) as Record<string, unknown>;
+    const payload: Record<string, unknown> = {
+      ...existingPayload,
+      idProofType,
+      idProofNumber: idProofNumber || existingPayload.idProofNumber,
+    };
+
+    // Recording the ID at reception is the check-in step for a confirmed stay.
+    if (existingPayload.bookingStatus === 'CONFIRMED') {
+      payload.bookingStatus = 'CHECKED_IN';
+    }
+
+    const digits = idProofNumber.replace(/\D/g, '');
+    const aadhaarLast4 = idProofType === 'AADHAAR' && digits.length >= 4 ? digits.slice(-4) : undefined;
+    if (aadhaarLast4) {
+      payload.aadhaarLast4 = aadhaarLast4;
+    } else {
+      delete payload.aadhaarLast4;
+    }
+
+    if (idFile instanceof File) {
+      payload.idProofName = safeIdFileName(idFile.name);
+    }
+
+    const update: Record<string, unknown> = { payload, aadhaar_last4: aadhaarLast4 ?? null };
+    if (uploadedPath) update.id_proof_path = uploadedPath;
+
+    const { data: updated, error: updateError } = await supabase
+      .from('bookings')
+      .update(update)
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (updateError) throw updateError;
+
+    if (uploadedPath && row.id_proof_path && row.id_proof_path !== uploadedPath) {
+      await supabase.storage.from(idBucket).remove([row.id_proof_path]).catch(() => null);
+    }
+
+    const booking = mapBooking(updated);
+    if (uploadedPath) {
+      const { data: signed } = await supabase.storage.from(idBucket).createSignedUrl(uploadedPath, 60 * 60);
+      if (signed?.signedUrl) booking.idProofUrl = signed.signedUrl;
+    }
+
+    return NextResponse.json({ booking });
+  } catch (error) {
+    if (uploadedPath) {
+      await createServerClient().storage.from(idBucket).remove([uploadedPath]).catch(() => null);
+    }
+    if (error instanceof Error && error.name === 'ValidationError') {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    return NextResponse.json({ error: 'Unable to save the ID document.' }, { status: 503 });
+  }
+}
+
 export async function DELETE(request: Request) {
   try {
     if (!(await isAuthorizedAdmin(request))) {
@@ -211,7 +330,7 @@ export async function DELETE(request: Request) {
     const { data: row, error: readError } = await supabase.from('bookings').select('id_proof_path').eq('id', id).single();
     if (readError) throw readError;
     if (row.id_proof_path) {
-      const { error: storageError } = await supabase.storage.from('guest-id-documents').remove([row.id_proof_path]);
+      const { error: storageError } = await supabase.storage.from(idBucket).remove([row.id_proof_path]);
       if (storageError) throw storageError;
     }
     const { error } = await supabase.from('bookings').delete().eq('id', id);

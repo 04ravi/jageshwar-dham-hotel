@@ -62,6 +62,8 @@ interface HotelContextType {
   ) => Promise<void>;
   updateBookingStatus: (id: string, status: Booking['bookingStatus']) => Promise<void>;
   deleteBooking: (id: string) => Promise<void>;
+  refreshBookings: () => Promise<void>;
+  refreshReviews: () => Promise<void>;
   addEnquiry: (enquiry: Omit<Enquiry, 'id' | 'createdAt'>) => Promise<void>;
 }
 
@@ -88,6 +90,38 @@ function setLocalItem<T>(key: string, value: T): void {
   }
 }
 
+// When Supabase is configured the API routes persist data server-side. The
+// public URL is inlined at build time, so this flag is safe in the browser.
+const SERVER_PERSISTENCE = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
+
+// Sample reviews exist only for local/demo mode. With server persistence the
+// database is the single source of truth (no invented testimonials).
+const DEFAULT_REVIEWS: GuestReview[] = SERVER_PERSISTENCE ? [] : INITIAL_REVIEWS;
+
+interface ServerReviewRow {
+  id: string;
+  name: string;
+  rating: number;
+  experience: string;
+  city: string | null;
+  service_reviewed: string | null;
+  is_approved: boolean;
+  created_at: string;
+}
+
+function mapServerReview(row: ServerReviewRow): GuestReview {
+  return {
+    id: row.id,
+    name: row.name,
+    rating: row.rating,
+    experience: row.experience,
+    city: row.city || 'Uttarakhand Pilgrim',
+    serviceReviewed: row.service_reviewed || 'Room Stay & Temple Darshan',
+    is_approved: row.is_approved,
+    created_at: row.created_at,
+  };
+}
+
 export function HotelProvider({ children }: { children: React.ReactNode }) {
   // Always start with the deterministic defaults so the server and the first
   // client render match. Persisted values are loaded in the effect below.
@@ -97,7 +131,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   const [treks, setTreks] = useState<Trek[]>(TREKS);
   const [bookings, setBookings] = useState<Booking[]>(INITIAL_BOOKINGS);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
-  const [reviews, setReviews] = useState<GuestReview[]>(INITIAL_REVIEWS);
+  const [reviews, setReviews] = useState<GuestReview[]>(DEFAULT_REVIEWS);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
   const [isAdminAuthLoading, setIsAdminAuthLoading] = useState<boolean>(true);
   const [hydrated, setHydrated] = useState(false);
@@ -118,7 +152,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
     setTreks(getLocalItem('treks', TREKS));
     setBookings(getLocalItem('bookings', INITIAL_BOOKINGS));
     setEnquiries(getLocalItem('enquiries', []));
-    setReviews(getLocalItem('reviews', INITIAL_REVIEWS));
+    setReviews(SERVER_PERSISTENCE ? [] : getLocalItem('reviews', DEFAULT_REVIEWS));
     setHydrated(true);
     /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
@@ -176,6 +210,44 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
     })();
     return () => { active = false; };
   }, []);
+
+  // Load server-persisted reviews (approved for guests, all for staff) and
+  // bookings (staff only) once the session state is known.
+  useEffect(() => {
+    if (!hydrated || isAdminAuthLoading) return;
+    let active = true;
+
+    (async () => {
+      try {
+        const res = await fetch(`/api/feedback${isAdminAuthenticated ? '?all=1' : ''}`, {
+          credentials: 'same-origin',
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const data = (await res.json()) as { feedback?: ServerReviewRow[]; configured?: boolean };
+          if (active && data.configured && Array.isArray(data.feedback)) {
+            setReviews(data.feedback.map(mapServerReview));
+          }
+        }
+      } catch {
+        // Keep the local/demo reviews when the server is unreachable.
+      }
+
+      if (!isAdminAuthenticated) return;
+
+      try {
+        const res = await fetch('/api/bookings', { credentials: 'same-origin', cache: 'no-store' });
+        if (res.ok) {
+          const data = (await res.json()) as { bookings?: Booking[] };
+          if (active && Array.isArray(data.bookings)) setBookings(data.bookings);
+        }
+      } catch {
+        // Keep the current list when the server is unreachable.
+      }
+    })();
+
+    return () => { active = false; };
+  }, [hydrated, isAdminAuthLoading, isAdminAuthenticated]);
 
   // Staff login goes through the server so the session cookie is httpOnly.
   const adminLogin = async (
@@ -293,6 +365,33 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   const addBooking = async (
     bookingData: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string }
   ): Promise<Booking> => {
+    // Persist to Supabase through the API when configured (works across devices).
+    if (SERVER_PERSISTENCE) {
+      let failure = 'We could not reach our booking system. Please call or WhatsApp +91 7351748836 to confirm your stay.';
+      try {
+        const { idProofFile, ...bookingPayload } = bookingData;
+        const form = new FormData();
+        form.append('booking', JSON.stringify(bookingPayload));
+        if (idProofFile) form.append('idProof', idProofFile);
+
+        const res = await fetch('/api/bookings', { method: 'POST', body: form });
+        const data = (await res.json().catch(() => null)) as { booking?: Booking; error?: string } | null;
+        if (res.ok && data?.booking) {
+          const saved = data.booking;
+          setBookings(prev => [saved, ...prev]);
+          if (saved.bookingStatus === 'CHECKED_IN') {
+            updateRoomStatus(saved.room.id, 'Engaged');
+          }
+          return saved;
+        }
+        if (res.status === 400 && data?.error) failure = data.error;
+      } catch {
+        // Keep the friendly failure message; do not silently create a
+        // browser-only booking when the server is the source of truth.
+      }
+      throw new Error(failure);
+    }
+
     const timestamp = Date.now();
     const randomSuffix = Math.floor(1000 + Math.random() * 9000);
     const bookingNumber = `JAG-${new Date().getFullYear()}-${randomSuffix}`;
@@ -335,6 +434,33 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
     id: string,
     proof: { type: Booking['idProofType']; number?: string; file?: File | null },
   ) => {
+    // Persist to Supabase (document goes to private storage) when configured.
+    if (SERVER_PERSISTENCE) {
+      let failure = 'Unable to save the ID document. Please check your connection and try again.';
+      try {
+        const form = new FormData();
+        form.append('id', id);
+        form.append('idProofType', proof.type ?? 'OTHER');
+        if (proof.number) form.append('idProofNumber', proof.number);
+        if (proof.file) form.append('idProof', proof.file);
+
+        const res = await fetch('/api/bookings', { method: 'PUT', body: form });
+        const data = (await res.json().catch(() => null)) as { booking?: Booking; error?: string } | null;
+        if (res.ok && data?.booking) {
+          const saved = data.booking;
+          setBookings(prev => prev.map(b => (b.id === id ? saved : b)));
+          if (saved.bookingStatus === 'CHECKED_IN') {
+            updateRoomStatus(saved.room.id, 'Engaged');
+          }
+          return;
+        }
+        if (res.status === 400 && data?.error) failure = data.error;
+      } catch {
+        // Keep the friendly failure message; the server is the source of truth.
+      }
+      throw new Error(failure);
+    }
+
     let dataUrl: string | undefined;
     if (proof.file) {
       try {
@@ -350,6 +476,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
 
     const digits = (proof.number || '').replace(/\s+/g, '');
     const aadhaarLast4 = proof.type === 'AADHAAR' && digits.length >= 4 ? digits.slice(-4) : undefined;
+    const current = bookings.find((b) => b.id === id);
 
     setBookings(prev =>
       prev.map(b =>
@@ -361,15 +488,28 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
               idProofName: proof.file?.name || b.idProofName,
               idProofData: dataUrl ?? b.idProofData,
               aadhaarLast4: aadhaarLast4 ?? b.aadhaarLast4,
+              bookingStatus: b.bookingStatus === 'CONFIRMED' ? 'CHECKED_IN' : b.bookingStatus,
             }
           : b,
       ),
     );
+
+    if (current?.bookingStatus === 'CONFIRMED') {
+      updateRoomStatus(current.room.id, 'Engaged');
+    }
   };
 
   const updateBookingStatus = async (id: string, status: Booking['bookingStatus']) => {
     const booking = bookings.find((b) => b.id === id);
     setBookings(prev => prev.map(b => (b.id === id ? { ...b, bookingStatus: status } : b)));
+
+    if (SERVER_PERSISTENCE) {
+      void fetch('/api/bookings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      }).catch(() => null);
+    }
 
     if (!booking) return;
     // Keep room inventory in sync with the reservation lifecycle.
@@ -382,6 +522,21 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
 
   const deleteBooking = async (id: string) => {
     setBookings(prev => prev.filter(b => b.id !== id));
+    if (SERVER_PERSISTENCE) {
+      void fetch('/api/bookings', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      }).catch(() => null);
+    }
+  };
+
+  const refreshBookings = async () => {
+    if (!SERVER_PERSISTENCE) return;
+    const res = await fetch('/api/bookings', { credentials: 'same-origin', cache: 'no-store' });
+    if (!res.ok) throw new Error('Unable to load reservations.');
+    const data = (await res.json()) as { bookings?: Booking[] };
+    if (Array.isArray(data.bookings)) setBookings(data.bookings);
   };
 
   // ENQUIRY
@@ -400,24 +555,59 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       ...reviewData,
       id: 'rev-' + Date.now(),
       created_at: new Date().toISOString(),
-      is_approved: false, // submitted for staff review before public display
+      is_approved: false,
     };
-    // Persist to API when configured; fall back to local state for demo.
-    try {
-      const res = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...reviewData, website: '' }),
-      });
-      if (!res.ok) throw new Error('submit failed');
-      // Do not add to public list until approved.
-    } catch {
-      setReviews(prev => [newRev, ...prev]);
+
+    if (SERVER_PERSISTENCE) {
+      let failure = 'We could not submit your review right now. Please try again shortly.';
+      try {
+        const res = await fetch('/api/feedback', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...reviewData, website: '' }),
+        });
+        if (res.ok) return;
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        if (res.status === 400 && data?.error) failure = data.error;
+      } catch {
+        // Keep the friendly failure message; the server is the source of truth.
+      }
+      throw new Error(failure);
     }
+
+    // Demo mode (no Supabase): show the review immediately on this browser.
+    setReviews(prev => [{ ...newRev, is_approved: true }, ...prev]);
   };
 
   const moderateReview = async (id: string, approved: boolean) => {
+    const previous = reviews;
     setReviews(prev => prev.map(r => r.id === id ? { ...r, is_approved: approved } : r));
+
+    if (!SERVER_PERSISTENCE) return;
+
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, isApproved: approved }),
+      });
+      if (!res.ok) throw new Error('update failed');
+    } catch {
+      setReviews(previous);
+      throw new Error('Unable to update this review. Please try again.');
+    }
+  };
+
+  const refreshReviews = async () => {
+    const res = await fetch(`/api/feedback${isAdminAuthenticated ? '?all=1' : ''}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (!res.ok) throw new Error('Unable to load reviews.');
+    const data = (await res.json()) as { feedback?: ServerReviewRow[]; configured?: boolean };
+    if (data.configured && Array.isArray(data.feedback)) {
+      setReviews(data.feedback.map(mapServerReview));
+    }
   };
 
   return (
@@ -452,6 +642,8 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       updateBookingIdProof,
       updateBookingStatus,
       deleteBooking,
+      refreshBookings,
+      refreshReviews,
       addEnquiry,
     }}>
       {children}

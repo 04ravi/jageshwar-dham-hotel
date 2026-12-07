@@ -165,12 +165,28 @@ export function validateBooking(body: Record<string, unknown>) {
     throw new ValidationError("ID last digits must be four numbers.");
   }
 
+  const idProofType = cleanText(body.idProofType, 30, "ID document type", false).toUpperCase();
+  const allowedIdProofTypes = new Set([
+    "AADHAAR",
+    "PAN",
+    "DRIVING_LICENSE",
+    "PASSPORT",
+    "VOTER_ID",
+    "OTHER",
+  ]);
+  if (idProofType && !allowedIdProofTypes.has(idProofType)) {
+    throw new ValidationError("Select a valid ID document type.");
+  }
+  const idProofNumber = cleanText(body.idProofNumber, 40, "ID document number", false);
+
   // Keep an explicit allowlist; never store arbitrary client-supplied keys.
   return {
     source: body.source,
     guestName,
     guestEmail,
     guestPhone,
+    idProofType: idProofType || undefined,
+    idProofNumber: idProofNumber || undefined,
     idProofName: cleanText(body.idProofName, 200, "ID document name", false),
     aadhaarLast4,
     checkIn,

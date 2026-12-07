@@ -42,6 +42,8 @@ export default function AdminDashboard() {
     updateBookingIdProof,
     updateBookingStatus,
     deleteBooking,
+    refreshBookings,
+    refreshReviews,
   } = useHotel();
 
   // Navigation tab
@@ -59,6 +61,16 @@ export default function AdminDashboard() {
   const [idFormNumber, setIdFormNumber] = useState('');
   const [idFormFile, setIdFormFile] = useState<File | null>(null);
   const [isSavingId, setIsSavingId] = useState(false);
+
+  // Reviews moderation feedback
+  const [isRefreshingReviews, setIsRefreshingReviews] = useState(false);
+  const [reviewError, setReviewError] = useState<string | null>(null);
+  const [reviewFilter, setReviewFilter] = useState<'pending' | 'approved' | 'all'>('all');
+  const [reviewBusyId, setReviewBusyId] = useState<string | null>(null);
+
+  // Bookings refresh (server-persisted reservations)
+  const [isRefreshingBookings, setIsRefreshingBookings] = useState(false);
+  const [bookingsError, setBookingsError] = useState<string | null>(null);
 
   // 1. Room Modal State (Add/Edit)
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
@@ -463,13 +475,57 @@ export default function AdminDashboard() {
         number: idFormNumber,
         file: idFormFile,
       });
-      // Recording the ID is part of reception check-in.
-      if (idModalBooking.bookingStatus === 'CONFIRMED') {
-        await updateBookingStatus(idModalBooking.id, 'CHECKED_IN');
-      }
+      // Recording the ID at reception is part of check-in; the context marks
+      // a CONFIRMED booking as CHECKED_IN in both local and server modes.
       setIdModalBooking(null);
+    } catch (error) {
+      alert(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to save the ID document. Please try again.',
+      );
     } finally {
       setIsSavingId(false);
+    }
+  };
+
+  const handleRefreshBookings = async () => {
+    setIsRefreshingBookings(true);
+    setBookingsError(null);
+    try {
+      await refreshBookings();
+    } catch {
+      setBookingsError('Could not refresh reservations from the server. Please try again.');
+    } finally {
+      setIsRefreshingBookings(false);
+    }
+  };
+
+  const handleRefreshReviews = async () => {
+    setIsRefreshingReviews(true);
+    setReviewError(null);
+    try {
+      await refreshReviews();
+    } catch {
+      setReviewError('Could not refresh reviews from the server. Please try again.');
+    } finally {
+      setIsRefreshingReviews(false);
+    }
+  };
+
+  const handleModerateReview = async (id: string, approved: boolean) => {
+    setReviewError(null);
+    setReviewBusyId(id);
+    try {
+      await moderateReview(id, approved);
+    } catch (error) {
+      setReviewError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to update this review. Please try again.',
+      );
+    } finally {
+      setReviewBusyId(null);
     }
   };
 
@@ -484,6 +540,12 @@ export default function AdminDashboard() {
       b.room.name.toLowerCase().includes(q)
     );
   });
+
+  const pendingReviewCount = reviews.filter((r) => !r.is_approved).length;
+  const approvedReviewCount = reviews.filter((r) => r.is_approved).length;
+  const visibleReviews = reviews.filter((r) =>
+    reviewFilter === 'all' ? true : reviewFilter === 'pending' ? !r.is_approved : r.is_approved,
+  );
 
   if (isAdminAuthLoading) {
     return (
@@ -1060,14 +1122,30 @@ export default function AdminDashboard() {
                 </p>
               </div>
 
-              <input
-                type="text"
-                value={bookingSearch}
-                onChange={(e) => setBookingSearch(e.target.value)}
-                placeholder="Search guest, phone, or booking ID..."
-                className="p-2.5 rounded-xl border border-stone-300 text-xs w-full sm:w-64 bg-stone-50"
-              />
+              <div className="flex items-center gap-2 w-full sm:w-auto">
+                <input
+                  type="text"
+                  value={bookingSearch}
+                  onChange={(e) => setBookingSearch(e.target.value)}
+                  placeholder="Search guest, phone, or booking ID..."
+                  className="p-2.5 rounded-xl border border-stone-300 text-xs w-full sm:w-64 bg-stone-50"
+                />
+                <button
+                  type="button"
+                  onClick={handleRefreshBookings}
+                  disabled={isRefreshingBookings}
+                  className="px-3 py-2.5 rounded-xl border border-stone-300 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-60 whitespace-nowrap"
+                >
+                  {isRefreshingBookings ? 'Refreshing…' : '↻ Refresh'}
+                </button>
+              </div>
             </div>
+
+            {bookingsError && (
+              <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800">
+                {bookingsError}
+              </div>
+            )}
 
             <div className="bg-white rounded-3xl border border-stone-200 overflow-hidden shadow-2xs">
               <div className="overflow-x-auto">
@@ -1436,13 +1514,63 @@ export default function AdminDashboard() {
         {/* ===================================================================== */}
         {activeTab === 'reviews' && (
           <div className="space-y-4">
-            <div className="bg-white p-5 rounded-2xl border border-stone-200">
-              <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Guest Reviews & Ratings Moderation</h2>
-              <p className="text-xs text-stone-500">Approve or hide reviews submitted by pilgrims.</p>
+            <div className="bg-white p-5 rounded-2xl border border-stone-200 flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Guest Reviews & Ratings Moderation</h2>
+                <p className="text-xs text-stone-500">
+                  Approve or hide reviews submitted by pilgrims. Approved reviews appear on the website instantly.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleRefreshReviews}
+                disabled={isRefreshingReviews}
+                className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+              >
+                {isRefreshingReviews ? 'Refreshing…' : '↻ Refresh from server'}
+              </button>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              {([
+                { key: 'all', label: `All (${reviews.length})` },
+                { key: 'pending', label: `Pending approval (${pendingReviewCount})` },
+                { key: 'approved', label: `Approved (${approvedReviewCount})` },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setReviewFilter(tab.key)}
+                  className={`px-3.5 py-1.5 rounded-full font-bold border transition ${
+                    reviewFilter === tab.key
+                      ? 'bg-[#0B2B20] text-white border-[#0B2B20]'
+                      : 'bg-white text-stone-700 border-stone-300 hover:bg-stone-50'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {reviewError && (
+              <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-xs font-semibold text-red-800">
+                {reviewError}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {reviews.map((rev) => (
+              {visibleReviews.length === 0 && (
+                <div className="md:col-span-2 rounded-2xl border border-dashed border-stone-300 bg-white p-10 text-center">
+                  <span className="text-3xl">⭐</span>
+                  <h3 className="mt-2 font-serif text-base font-bold text-[#0B2B20]">
+                    {reviewFilter === 'pending' ? 'No reviews waiting for approval' : 'No reviews in this view'}
+                  </h3>
+                  <p className="mt-1 text-xs text-stone-500">
+                    Guest reviews submitted from the website will appear here.
+                  </p>
+                </div>
+              )}
+              {visibleReviews.map((rev) => (
                 <div key={rev.id} className="bg-white p-5 rounded-2xl border border-stone-200 space-y-2 text-xs">
                   <div className="flex justify-between items-start">
                     <div>
@@ -1456,19 +1584,26 @@ export default function AdminDashboard() {
 
                   <p className="text-stone-700 italic">&ldquo;{rev.experience}&rdquo;</p>
 
-                  <div className="flex justify-between items-center pt-2 border-t">
+                  <div className="flex justify-between items-center gap-3 pt-2 border-t">
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                      rev.is_approved ? 'bg-emerald-100 text-emerald-900' : 'bg-stone-200 text-stone-700'
+                      rev.is_approved ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'
                     }`}>
-                      {rev.is_approved ? 'Approved & Visible on Website' : 'Hidden'}
+                      {rev.is_approved ? 'Approved & Visible on Website' : 'Pending approval'}
                     </span>
 
                     <button
                       type="button"
-                      onClick={() => moderateReview(rev.id, !rev.is_approved)}
-                      className="text-xs font-bold text-emerald-800 hover:underline"
+                      onClick={() => handleModerateReview(rev.id, !rev.is_approved)}
+                      disabled={reviewBusyId === rev.id}
+                      className={`text-xs font-bold hover:underline disabled:opacity-50 ${
+                        rev.is_approved ? 'text-stone-600' : 'text-emerald-800'
+                      }`}
                     >
-                      {rev.is_approved ? 'Hide Review' : 'Approve Review'}
+                      {reviewBusyId === rev.id
+                        ? 'Saving…'
+                        : rev.is_approved
+                          ? 'Hide Review'
+                          : 'Approve Review'}
                     </button>
                   </div>
                 </div>

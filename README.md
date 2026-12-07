@@ -157,7 +157,17 @@ npm start
 ## 🌐 Production Deployment & Future Scalability
 
 When traffic increases:
-1. **Database:** Deploy on [Vercel](https://vercel.com) and link a [Supabase](https://supabase.com) project by executing `supabase/schema.sql`.
+1. **Database (recommended for real bookings & reviews):** create a free [Supabase](https://supabase.com) project, run `supabase/schema.sql` in the SQL editor, then add these environment variables to Vercel and redeploy:
+   ```bash
+   NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=...
+   SUPABASE_SERVICE_ROLE_KEY=...   # server only — never expose publicly
+   ```
+   With these set:
+   - online bookings appear on the reception dashboard on every device;
+   - guest reviews are stored server-side, appear as **Pending approval** in the admin Reviews tab, and go live when approved;
+   - ID document photos are stored in the private `guest-id-documents` bucket and shown to staff through short-lived signed links.
+   Without them the site still runs, but bookings and reviews stay in each browser's local storage.
 2. **Automated WhatsApp Business:** Add WhatsApp Cloud API credentials to `.env.local` to trigger automated background WhatsApp template messages.
 3. **Payments later:** Do not add a public payment gateway until the business has a valid GST registration and a server-side, webhook-verified payment flow. The current website intentionally stops at booking enquiry/confirmation.
 

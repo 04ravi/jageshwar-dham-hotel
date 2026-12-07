@@ -14,23 +14,31 @@ export default function GuestFeedback() {
   const [website, setWebsite] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Reviews submitted from other devices are stored server-side when Supabase
+  // is configured. Without it, submissions stay on this browser only.
+  const serverPersistence = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 
   // Filter approved reviews (or show all in demo mode)
-  const displayReviews = reviews.filter(r => r.is_approved !== false);
+  const displayReviews = reviews
+    .filter(r => r.is_approved !== false)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   // Calculate average rating
   const avgRating = displayReviews.length > 0
     ? (displayReviews.reduce((sum, r) => sum + r.rating, 0) / displayReviews.length).toFixed(1)
-    : '5.0';
+    : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !experience) {
-      alert('Please enter your name and describe your experience.');
+      setErrorMessage('Please enter your name and describe your experience.');
       return;
     }
 
     setIsSubmitting(true);
+    setErrorMessage(null);
     try {
       if (website) { setSubmitted(true); return; }
       await addReview({
@@ -45,15 +53,19 @@ export default function GuestFeedback() {
       setCity('');
       setExperience('');
       setRating(5);
-    } catch {
-      alert('Unable to submit rating. Please try again.');
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to submit your review. Please try again.',
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <section className="mx-auto mt-16 max-w-7xl px-4 sm:px-8" aria-labelledby="guest-feedback-title">
+    <section id="reviews" className="mx-auto mt-16 max-w-7xl px-4 sm:px-8 scroll-mt-24" aria-labelledby="guest-feedback-title">
       
       {/* SECTION HEADER */}
       <div className="text-center max-w-2xl mx-auto mb-10">
@@ -76,11 +88,13 @@ export default function GuestFeedback() {
           <div className="flex flex-wrap items-center justify-between gap-4 p-5 bg-[#FAF8F5] rounded-2xl border border-stone-200">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-4xl font-black text-[#0B2B20]">{avgRating}</span>
+                <span className="text-4xl font-black text-[#0B2B20]">{avgRating ?? '—'}</span>
                 <span className="text-amber-500 text-2xl font-black">★★★★★</span>
               </div>
               <span className="text-xs text-stone-500 font-medium">
-                Overall Guest Score from {displayReviews.length} Verified Reviews
+                {avgRating
+                  ? `Overall Guest Score from ${displayReviews.length} Review${displayReviews.length === 1 ? '' : 's'}`
+                  : 'Be the first pilgrim to share a review'}
               </span>
             </div>
 
@@ -96,6 +110,17 @@ export default function GuestFeedback() {
 
           {/* REVIEWS STREAM */}
           <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
+            {displayReviews.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-stone-300 bg-[#FAF8F5] p-8 text-center">
+                <span className="text-3xl">🪔</span>
+                <h3 className="mt-2 font-serif text-base font-bold text-[#0B2B20]">
+                  No reviews yet
+                </h3>
+                <p className="mt-1 text-xs text-stone-600">
+                  Stayed with us? Your words help other pilgrims plan their yatra.
+                </p>
+              </div>
+            )}
             {displayReviews.map((entry) => (
               <article
                 key={entry.id}
@@ -149,7 +174,9 @@ export default function GuestFeedback() {
                 <span className="text-3xl">🙏</span>
                 <h4 className="font-bold text-emerald-950 text-sm">Thank You for Your Review!</h4>
                 <p className="text-xs text-emerald-800">
-                  Your feedback and rating have been added to our guest board. Har Har Mahadev!
+                  {serverPersistence
+                    ? 'Your review has been received and will appear on the guest board once our team approves it. Har Har Mahadev!'
+                    : 'Your review and rating have been added to the guest board on this device. Har Har Mahadev!'}
                 </p>
                 <button
                   type="button"
@@ -238,6 +265,12 @@ export default function GuestFeedback() {
                   ></textarea>
                 </div>
 
+                {errorMessage && (
+                  <div role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-[11px] font-semibold text-red-800">
+                    {errorMessage}
+                  </div>
+                )}
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -257,7 +290,9 @@ export default function GuestFeedback() {
           </div>
 
           <p className="text-[10px] text-stone-500 mt-4 text-center">
-            All reviews are saved to our public guest board and monitored by hotel management.
+            {serverPersistence
+              ? 'Reviews are screened by hotel management before they appear publicly.'
+              : 'Reviews are saved on this browser. Connect Supabase to collect reviews from every guest.'}
           </p>
         </div>
       </div>

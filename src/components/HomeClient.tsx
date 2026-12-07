@@ -16,7 +16,7 @@ import Reveal from '@/components/Reveal';
 export default function HomeClient({
   seoContent,
 }: Readonly<{ seoContent: ReactNode }>) {
-  const { rooms, taxiRoutes, foodMenu, treks, addBooking, bookings } = useHotel();
+  const { rooms, taxiRoutes, foodMenu, treks, addBooking, bookings, reviews } = useHotel();
 
   // Active Service Tab
   const [activeTab, setActiveTab] = useState<'rooms' | 'taxi' | 'food' | 'treks'>('rooms');
@@ -201,6 +201,11 @@ export default function HomeClient({
 
   const confirmedBooking = bookings.find((b) => b.id === confirmedBookingId);
 
+  const approvedReviews = reviews.filter((r) => r.is_approved !== false);
+  const reviewAverage = approvedReviews.length
+    ? (approvedReviews.reduce((sum, r) => sum + r.rating, 0) / approvedReviews.length).toFixed(1)
+    : null;
+
   // Open the folio only when a room is chosen; otherwise guide the guest to the rooms.
   const handleReviewBooking = () => {
     if (!selectedRoom) {
@@ -339,6 +344,9 @@ export default function HomeClient({
             >
               🥾 Treks
             </button>
+            <a href="#reviews" className="px-4 py-1.5 rounded-full text-xs font-semibold text-stone-600 hover:text-[#0B2B20] transition">
+              ⭐ Reviews
+            </a>
             <Link href="/pooja" className="px-4 py-1.5 rounded-full text-xs font-semibold text-stone-600 hover:text-[#0B2B20] transition">
               🕉️ Pooja
             </Link>
@@ -388,6 +396,23 @@ export default function HomeClient({
           <p className="text-sm sm:text-base text-emerald-100 max-w-2xl mx-auto leading-relaxed">
             Experience serene deodar forest rooms, 24/7 hot water geysers, electric kettles, authentic Kumaoni thalis, and trusted mountain cabs for temple darshan and peaceful retreats.
           </p>
+
+          <a
+            href="#reviews"
+            className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 px-4 py-1.5 text-xs font-bold text-white transition"
+          >
+            <span className="text-amber-300 tracking-wider">★★★★★</span>
+            <span>
+              {reviewAverage
+                ? `${reviewAverage} guest rating`
+                : 'Read guest reviews'}
+            </span>
+            {approvedReviews.length > 0 && (
+              <span className="text-emerald-200 font-semibold">
+                · {approvedReviews.length} review{approvedReviews.length === 1 ? '' : 's'}
+              </span>
+            )}
+          </a>
 
           {/* FLOATING BOOKING & DATES BAR */}
           <div className="mt-8 max-w-4xl mx-auto bg-white text-stone-900 rounded-2xl p-4 sm:p-5 shadow-2xl border border-stone-200">
@@ -543,6 +568,12 @@ export default function HomeClient({
           >
             🥾 Sacred Treks ({treks.length})
           </button>
+          <a
+            href="#reviews"
+            className="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition bg-white text-stone-700 border"
+          >
+            ⭐ Reviews
+          </a>
         </div>
 
         {/* ========================================================================= */}
