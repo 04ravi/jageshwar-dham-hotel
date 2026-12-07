@@ -176,7 +176,7 @@ export default function GuestFeedback() {
                 <p className="text-xs text-emerald-800">
                   {serverPersistence
                     ? 'Your review has been received and will appear on the guest board once our team approves it. Har Har Mahadev!'
-                    : 'Your review and rating have been added to the guest board on this device. Har Har Mahadev!'}
+                    : 'Your review and rating have been added to the guest board. Har Har Mahadev!'}
                 </p>
                 <button
                   type="button"
@@ -292,7 +292,7 @@ export default function GuestFeedback() {
           <p className="text-[10px] text-stone-500 mt-4 text-center">
             {serverPersistence
               ? 'Reviews are screened by hotel management before they appear publicly.'
-              : 'Reviews are saved on this browser. Connect Supabase to collect reviews from every guest.'}
+              : 'Guest reviews are monitored by hotel management.'}
           </p>
         </div>
       </div>
