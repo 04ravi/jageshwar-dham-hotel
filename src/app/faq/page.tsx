@@ -30,6 +30,12 @@ export const metadata: Metadata = {
     description:
       "Practical answers for planning a Jageshwar Dham visit — travel, rooms, pooja, food, cabs and booking.",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Jageshwar Dham Travel FAQs | Jageshwar Stays",
+    description:
+      "Practical answers for planning a Jageshwar Dham visit — travel, rooms, pooja, food, cabs and booking.",
+  },
 };
 
 export default function FaqPage() {

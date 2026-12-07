@@ -5,7 +5,7 @@ import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
 import { breadcrumbSchema, faqSchema } from "@/lib/seo";
 import { SITE_DOMAIN } from "@/lib/site";
-import { TAXI_ROUTES } from "@/data/mockData";
+import { getSiteContent } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Kathgodam to Jageshwar Cab & Pantnagar Airport Taxi",
@@ -33,6 +33,10 @@ export const metadata: Metadata = {
     description: "Hill cab transfers to Jageshwar Dham arranged by Jageshwar Stays.",
   },
 };
+
+// Dashboard edits invalidate the tagged content cache immediately;
+// this is the fallback refresh window for static HTML.
+export const revalidate = 300;
 
 const faqs = [
   {
@@ -62,7 +66,8 @@ const faqs = [
   },
 ];
 
-export default function TaxiPage() {
+export default async function TaxiPage() {
+  const { taxiRoutes } = await getSiteContent();
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       <PublicNav />
@@ -107,7 +112,7 @@ export default function TaxiPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-100 text-stone-700">
-                {TAXI_ROUTES.map((route) => (
+                {taxiRoutes.map((route) => (
                   <tr key={route.id}>
                     <td className="p-4">
                       <strong className="block text-sm text-stone-900">{route.from}</strong>

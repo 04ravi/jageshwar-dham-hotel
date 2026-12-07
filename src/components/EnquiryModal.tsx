@@ -22,6 +22,7 @@ export default function EnquiryModal({ onClose, prefilledRoomName }: EnquiryModa
   const [submitted, setSubmitted] = useState(false);
   const [website, setWebsite] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [storedOnServer, setStoredOnServer] = useState(true);
 
   // Free direct WhatsApp query message generator
   const getWhatsAppMessage = () => {
@@ -51,9 +52,17 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
     try {
       if (website) { setSubmitted(true); return; }
       const payload = { name, email, phone, dates, guests, serviceRequested: service, message, website: '' };
+      let reachedServer = false;
       try {
-        await fetch('/api/enquiries', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      } catch { /* offline/demo fallback below */ }
+        const res = await fetch('/api/enquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload),
+        });
+        reachedServer = res.ok;
+      } catch { /* offline: fall back to the WhatsApp handoff below */ }
+      setStoredOnServer(reachedServer);
       await addEnquiry({ name, email, phone, dates, guests, serviceRequested: service, message });
       setSubmitted(true);
     } catch {
@@ -93,7 +102,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
             </div>
             <h4 className="font-serif font-bold text-xl text-[#0B2B20]">Enquiry Received!</h4>
             <p className="text-xs text-stone-600 max-w-sm mx-auto leading-relaxed">
-              Our front desk manager has received your message. You can also connect with the owner instantly on WhatsApp right now:
+              {storedOnServer
+                ? 'Our front desk manager has received your message. You can also connect with the owner instantly on WhatsApp right now:'
+                : 'We could not reach our booking system just now. Please send the same details on WhatsApp so the owner receives them immediately:'}
             </p>
 
             <button

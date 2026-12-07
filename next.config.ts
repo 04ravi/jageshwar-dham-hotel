@@ -23,18 +23,17 @@ const nextConfig: NextConfig = {
   compress: true,
   images: {
     formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 60 * 60 * 24,
     remotePatterns: [
       {
         protocol: "https",
         hostname: "images.unsplash.com",
       },
       {
+        // Images uploaded from the staff dashboard land in Supabase Storage.
         protocol: "https",
-        hostname: "imgs.search.brave.com",
-      },
-      {
-        protocol: "https",
-        hostname: "t.eucdn.in",
+        hostname: "**.supabase.co",
+        pathname: "/storage/v1/object/public/**",
       },
     ],
   },

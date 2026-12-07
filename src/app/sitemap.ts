@@ -1,33 +1,52 @@
 import type { MetadataRoute } from "next";
 import { absoluteUrl } from "@/lib/site";
 
-const SITE_IMAGE =
-  "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80";
+/**
+ * Bump this date whenever the public pages (copy, prices, photos) change.
+ * Using a fixed date instead of the build time stops every deploy from telling
+ * crawlers that all eight pages changed.
+ */
+const CONTENT_UPDATED = new Date("2026-12-07");
 
-const publicPages: Array<{
+const pages: Array<{
   path: string;
   changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"];
   priority: number;
+  images?: string[];
 }> = [
-  { path: "/", changeFrequency: "weekly", priority: 1 },
+  {
+    path: "/",
+    changeFrequency: "weekly",
+    priority: 1,
+    images: [
+      "/images/jageshwar/hero-jageshwar.jpg",
+      "/images/jageshwar/temple-wide.jpg",
+    ],
+  },
   { path: "/rooms", changeFrequency: "monthly", priority: 0.9 },
   { path: "/taxi", changeFrequency: "monthly", priority: 0.8 },
   { path: "/food", changeFrequency: "monthly", priority: 0.7 },
   { path: "/treks", changeFrequency: "monthly", priority: 0.7 },
   { path: "/pooja", changeFrequency: "monthly", priority: 0.8 },
   { path: "/faq", changeFrequency: "monthly", priority: 0.7 },
-  { path: "/about", changeFrequency: "monthly", priority: 0.8 },
+  {
+    path: "/about",
+    changeFrequency: "monthly",
+    priority: 0.8,
+    images: [
+      "/images/jageshwar/hero-jageshwar.jpg",
+      "/images/jageshwar/carvings.jpg",
+      "/images/jageshwar/complex.jpg",
+    ],
+  },
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  // Keep this stable so crawlers do not see every URL as freshly modified on each build.
-  const lastModified = new Date("2026-12-04");
-
-  return publicPages.map(({ path, changeFrequency, priority }) => ({
+  return pages.map(({ path, changeFrequency, priority, images }) => ({
     url: absoluteUrl(path),
-    lastModified,
+    lastModified: CONTENT_UPDATED,
     changeFrequency,
     priority,
-    images: [SITE_IMAGE],
+    ...(images ? { images: images.map((image) => absoluteUrl(image)) } : {}),
   }));
 }

@@ -6,7 +6,7 @@ import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
 import { breadcrumbSchema, faqSchema } from "@/lib/seo";
 import { SITE_DOMAIN } from "@/lib/site";
-import { TREKS } from "@/data/mockData";
+import { getSiteContent } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Vridh Jageshwar Trek & Guided Himalayan Walks",
@@ -36,6 +36,10 @@ export const metadata: Metadata = {
   },
 };
 
+// Dashboard edits invalidate the tagged content cache immediately;
+// this is the fallback refresh window for static HTML.
+export const revalidate = 300;
+
 const faqs = [
   {
     question: "Which is the best trek for a first-time visitor to Jageshwar?",
@@ -64,7 +68,8 @@ const faqs = [
   },
 ];
 
-export default function TreksPage() {
+export default async function TreksPage() {
+  const { treks } = await getSiteContent();
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       <PublicNav />
@@ -98,7 +103,7 @@ export default function TreksPage() {
           </p>
 
           <div className="mt-6 grid gap-5 lg:grid-cols-3">
-            {TREKS.map((trek) => (
+            {treks.map((trek) => (
               <article
                 key={trek.id}
                 className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs"

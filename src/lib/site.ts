@@ -1,10 +1,13 @@
 /**
  * Central site configuration used by metadata, sitemap, robots and JSON-LD.
  *
- * Live domain: https://jageshwarstays.com
+ * Canonical host: https://www.jageshwarstays.com (apex 308-redirects to www).
  * NEXT_PUBLIC_SITE_URL only needs overriding for staging/preview deployments.
  */
 export const SITE_DOMAIN = "jageshwarstays.com";
+
+/** Canonical hostname. Keep in sync with the Vercel primary domain. */
+export const SITE_HOST = `www.${SITE_DOMAIN}`;
 
 /** Public-facing brand, chosen to match the growth domain. */
 export const SITE_BRAND = "Jageshwar Stays";
@@ -16,7 +19,7 @@ export const SITE_TAGLINE =
   "Rooms, mountain cabs, satvik food & guided treks near Jageshwar Dham";
 
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ?? `https://${SITE_DOMAIN}`
+  process.env.NEXT_PUBLIC_SITE_URL ?? `https://${SITE_HOST}`
 ).replace(/\/$/, "");
 
 export const SITE_DESCRIPTION =

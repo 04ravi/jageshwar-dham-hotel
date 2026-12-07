@@ -130,8 +130,10 @@ export default function AdminDashboard() {
   const [walkinIdType, setWalkinIdType] = useState<IdProofType>('AADHAAR');
   const [walkinIdNumber, setWalkinIdNumber] = useState('');
   const [walkinIdFile, setWalkinIdFile] = useState<File | null>(null);
-  const [walkinCheckIn, setWalkinCheckIn] = useState('2026-11-20');
-  const [walkinCheckOut, setWalkinCheckOut] = useState('2026-11-22');
+  const [walkinCheckIn, setWalkinCheckIn] = useState(() => new Date().toLocaleDateString('en-CA'));
+  const [walkinCheckOut, setWalkinCheckOut] = useState(() =>
+    new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA'),
+  );
   const [walkinAdults, setWalkinAdults] = useState(2);
   const [walkinChildren, setWalkinChildren] = useState(0);
   const [walkinTaxiRouteId, setWalkinTaxiRouteId] = useState('');
@@ -149,6 +151,16 @@ export default function AdminDashboard() {
       router.push('/admin/login');
     }
   }, [isAdminAuthLoading, isAdminAuthenticated, router]);
+
+  // Server writes can fail (offline, session expired, Supabase down). Always
+  // show the reason instead of letting an unhandled promise fail silently.
+  const reportSaveError = (error: unknown) => {
+    alert(
+      error instanceof Error && error.message
+        ? error.message
+        : 'Unable to save this change. Please check your connection and try again.',
+    );
+  };
 
   // Derive a valid walk-in room even before the user picks one (rooms can load
   // asynchronously from the server/local storage).
@@ -198,7 +210,6 @@ export default function AdminDashboard() {
   const handleSaveRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     const amenities = roomAmenitiesText.split(',').map(s => s.trim()).filter(Boolean);
-
     const roomData: Omit<Room, 'id'> = {
       name: roomName,
       category: roomCategory,
@@ -215,12 +226,16 @@ export default function AdminDashboard() {
       roomNumber,
     };
 
-    if (editingRoom) {
-      await updateRoom(editingRoom.id, roomData);
-    } else {
-      await addRoom(roomData);
+    try {
+      if (editingRoom) {
+        await updateRoom(editingRoom.id, roomData);
+      } else {
+        await addRoom(roomData);
+      }
+      setIsRoomModalOpen(false);
+    } catch (error) {
+      reportSaveError(error);
     }
-    setIsRoomModalOpen(false);
   };
 
   // ---------------------------------------------------------------------------
@@ -261,12 +276,16 @@ export default function AdminDashboard() {
       description: taxiDesc,
     };
 
-    if (editingTaxi) {
-      await updateTaxiRoute(editingTaxi.id, taxiData);
-    } else {
-      await addTaxiRoute(taxiData);
+    try {
+      if (editingTaxi) {
+        await updateTaxiRoute(editingTaxi.id, taxiData);
+      } else {
+        await addTaxiRoute(taxiData);
+      }
+      setIsTaxiModalOpen(false);
+    } catch (error) {
+      reportSaveError(error);
     }
-    setIsTaxiModalOpen(false);
   };
 
   // ---------------------------------------------------------------------------
@@ -304,12 +323,16 @@ export default function AdminDashboard() {
       description: foodDesc,
     };
 
-    if (editingFood) {
-      await updateFoodItem(editingFood.id, foodData);
-    } else {
-      await addFoodItem(foodData);
+    try {
+      if (editingFood) {
+        await updateFoodItem(editingFood.id, foodData);
+      } else {
+        await addFoodItem(foodData);
+      }
+      setIsFoodModalOpen(false);
+    } catch (error) {
+      reportSaveError(error);
     }
-    setIsFoodModalOpen(false);
   };
 
   // ---------------------------------------------------------------------------
@@ -354,12 +377,16 @@ export default function AdminDashboard() {
       includes,
     };
 
-    if (editingTrek) {
-      await updateTrek(editingTrek.id, trekData);
-    } else {
-      await addTrek(trekData);
+    try {
+      if (editingTrek) {
+        await updateTrek(editingTrek.id, trekData);
+      } else {
+        await addTrek(trekData);
+      }
+      setIsTrekModalOpen(false);
+    } catch (error) {
+      reportSaveError(error);
     }
-    setIsTrekModalOpen(false);
   };
 
   // ---------------------------------------------------------------------------
@@ -384,6 +411,10 @@ export default function AdminDashboard() {
 
     const d1 = new Date(walkinCheckIn);
     const d2 = new Date(walkinCheckOut);
+    if (!Number.isFinite(d1.getTime()) || !Number.isFinite(d2.getTime()) || d2 <= d1) {
+      alert('Check-out date must be after the check-in date.');
+      return;
+    }
     const nights = Math.max(1, Math.round((d2.getTime() - d1.getTime()) / (1000 * 60 * 60 * 24)));
 
     const roomAmt = targetRoom.pricePerNight * nights;
@@ -410,35 +441,41 @@ export default function AdminDashboard() {
     const aadhaarLast4 =
       walkinIdType === 'AADHAAR' && cleanIdNumber.length >= 4 ? cleanIdNumber.slice(-4) : undefined;
 
-    const booking = await addBooking({
-      source: 'FRONT_DESK_ADMIN',
-      guestName: walkinName,
-      guestEmail: walkinEmail || 'reception-walkin@jageshwarretreat.com',
-      guestPhone: walkinPhone || '+91 98765 00000',
-      idProofType: walkinIdType,
-      idProofNumber: walkinIdNumber.trim() || undefined,
-      idProofName: walkinIdFile?.name || `${idProofTypeLabel(walkinIdType)} verified at reception`,
-      idProofFile: walkinIdFile || undefined,
-      aadhaarLast4,
-      checkIn: walkinCheckIn,
-      checkOut: walkinCheckOut,
-      nights,
-      adults: walkinAdults,
-      children: walkinChildren,
-      room: targetRoom,
-      taxi: targetTaxi ? { route: targetTaxi, vehicle: walkinTaxiVehicle } : undefined,
-      foodItems,
-      treks: trekItems,
-      roomAmount: roomAmt,
-      taxiAmount: taxiAmt,
-      foodAmount: foodAmt,
-      trekAmount: trekAmt,
-      subtotal,
-      totalAmount: subtotal,
-      bookingStatus: 'CHECKED_IN',
-      acceptedRefundPolicy: true,
-      specialRequests: walkinSpecialNotes,
-    });
+    let booking;
+    try {
+      booking = await addBooking({
+        source: 'FRONT_DESK_ADMIN',
+        guestName: walkinName,
+        guestEmail: walkinEmail || 'reception-walkin@jageshwarretreat.com',
+        guestPhone: walkinPhone || '+91 98765 00000',
+        idProofType: walkinIdType,
+        idProofNumber: walkinIdNumber.trim() || undefined,
+        idProofName: walkinIdFile?.name || `${idProofTypeLabel(walkinIdType)} verified at reception`,
+        idProofFile: walkinIdFile || undefined,
+        aadhaarLast4,
+        checkIn: walkinCheckIn,
+        checkOut: walkinCheckOut,
+        nights,
+        adults: walkinAdults,
+        children: walkinChildren,
+        room: targetRoom,
+        taxi: targetTaxi ? { route: targetTaxi, vehicle: walkinTaxiVehicle } : undefined,
+        foodItems,
+        treks: trekItems,
+        roomAmount: roomAmt,
+        taxiAmount: taxiAmt,
+        foodAmount: foodAmt,
+        trekAmount: trekAmt,
+        subtotal,
+        totalAmount: subtotal,
+        bookingStatus: 'CHECKED_IN',
+        acceptedRefundPolicy: true,
+        specialRequests: walkinSpecialNotes,
+      });
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Unable to complete check-in. Please try again.');
+      return;
+    }
 
     // Reset walk-in form
     setWalkinName('');
@@ -813,7 +850,7 @@ export default function AdminDashboard() {
                     <button
                       type="button"
                       onClick={() => {
-                        if (confirm(`Delete "${room.name}"?`)) deleteRoom(room.id);
+                        if (confirm(`Delete "${room.name}"?`)) void deleteRoom(room.id).catch(reportSaveError);
                       }}
                       className="w-1/2 py-2 border border-red-200 hover:bg-red-50 text-red-700 font-bold rounded-xl text-xs transition"
                     >
@@ -1229,7 +1266,9 @@ export default function AdminDashboard() {
                         <td className="p-4 text-center">
                           <select
                             value={bk.bookingStatus}
-                            onChange={(e) => updateBookingStatus(bk.id, e.target.value as Booking['bookingStatus'])}
+                            onChange={(e) => {
+                              void updateBookingStatus(bk.id, e.target.value as Booking['bookingStatus']).catch(reportSaveError);
+                            }}
                             className="text-[11px] font-bold p-1 rounded border bg-white"
                           >
                             <option value="CONFIRMED">CONFIRMED</option>
@@ -1260,7 +1299,7 @@ export default function AdminDashboard() {
                             type="button"
                             onClick={() => {
                               if (window.confirm(`Delete booking ${bk.bookingNumber}? This cannot be undone.`)) {
-                                void deleteBooking(bk.id);
+                                void deleteBooking(bk.id).catch(reportSaveError);
                               }
                             }}
                             className="text-[10px] text-red-600 hover:underline font-bold block ml-auto"
@@ -1344,7 +1383,7 @@ export default function AdminDashboard() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteTaxiRoute(route.id)}
+                      onClick={() => { if (window.confirm('Delete this cab route?')) void deleteTaxiRoute(route.id).catch(reportSaveError); }}
                       className="w-1/2 py-1.5 border border-red-200 text-red-600 rounded-lg font-bold text-xs hover:bg-red-50"
                     >
                       Delete
@@ -1396,7 +1435,7 @@ export default function AdminDashboard() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteFoodItem(item.id)}
+                        onClick={() => { if (window.confirm('Delete this menu item?')) void deleteFoodItem(item.id).catch(reportSaveError); }}
                         className="w-1/2 py-1 border border-red-200 text-red-600 rounded-lg text-xs font-bold"
                       >
                         Delete
@@ -1449,7 +1488,7 @@ export default function AdminDashboard() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteTrek(trek.id)}
+                        onClick={() => { if (window.confirm('Delete this trek?')) void deleteTrek(trek.id).catch(reportSaveError); }}
                         className="w-1/2 py-1 border border-red-200 text-red-600 rounded-lg text-xs font-bold"
                       >
                         Delete

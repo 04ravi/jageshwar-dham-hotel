@@ -29,6 +29,12 @@ export const metadata: Metadata = {
     description:
       "Rudrabhishek, Maha Mrityunjaya Jaap and pooja coordination at Jageshwar Dham with local guidance.",
   },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pooja Assistance at Jageshwar Dham | Jageshwar Stays",
+    description:
+      "Rudrabhishek, Maha Mrityunjaya Jaap and pooja coordination at Jageshwar Dham with local guidance.",
+  },
 };
 
 const faqs = [

@@ -98,6 +98,25 @@ const SERVER_PERSISTENCE = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
 // database is the single source of truth (no invented testimonials).
 const DEFAULT_REVIEWS: GuestReview[] = SERVER_PERSISTENCE ? [] : INITIAL_REVIEWS;
 
+type ContentKey = 'rooms' | 'taxi' | 'food' | 'treks';
+
+async function persistContent(key: ContentKey, value: unknown): Promise<void> {
+  if (!SERVER_PERSISTENCE) return;
+  const res = await fetch('/api/admin/content', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ key, value }),
+  });
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(
+      data?.error ||
+        'We could not save this change to the server. Check your connection and try again.',
+    );
+  }
+}
+
 interface ServerReviewRow {
   id: string;
   name: string;
@@ -129,7 +148,9 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   const [taxiRoutes, setTaxiRoutes] = useState<TaxiRoute[]>(TAXI_ROUTES);
   const [foodMenu, setFoodMenu] = useState<FoodItem[]>(FOOD_MENU);
   const [treks, setTreks] = useState<Trek[]>(TREKS);
-  const [bookings, setBookings] = useState<Booking[]>(INITIAL_BOOKINGS);
+  const [bookings, setBookings] = useState<Booking[]>(
+    SERVER_PERSISTENCE ? [] : INITIAL_BOOKINGS,
+  );
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [reviews, setReviews] = useState<GuestReview[]>(DEFAULT_REVIEWS);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
@@ -150,8 +171,15 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
     setTaxiRoutes(getLocalItem('taxi', TAXI_ROUTES));
     setFoodMenu(getLocalItem('food', FOOD_MENU));
     setTreks(getLocalItem('treks', TREKS));
-    setBookings(getLocalItem('bookings', INITIAL_BOOKINGS));
-    setEnquiries(getLocalItem('enquiries', []));
+    if (SERVER_PERSISTENCE) {
+      // Guest data belongs on the server, never in a shared reception browser.
+      localStorage.removeItem(STORAGE_PREFIX + 'bookings');
+      localStorage.removeItem(STORAGE_PREFIX + 'enquiries');
+      localStorage.removeItem(STORAGE_PREFIX + 'reviews');
+    } else {
+      setBookings(getLocalItem('bookings', INITIAL_BOOKINGS));
+      setEnquiries(getLocalItem('enquiries', []));
+    }
     setReviews(SERVER_PERSISTENCE ? [] : getLocalItem('reviews', DEFAULT_REVIEWS));
     setHydrated(true);
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -162,9 +190,17 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => { if (hydrated) setLocalItem('taxi', taxiRoutes); }, [hydrated, taxiRoutes]);
   useEffect(() => { if (hydrated) setLocalItem('food', foodMenu); }, [hydrated, foodMenu]);
   useEffect(() => { if (hydrated) setLocalItem('treks', treks); }, [hydrated, treks]);
-  useEffect(() => { if (hydrated) setLocalItem('bookings', bookings); }, [hydrated, bookings]);
-  useEffect(() => { if (hydrated) setLocalItem('enquiries', enquiries); }, [hydrated, enquiries]);
-  useEffect(() => { if (hydrated) setLocalItem('reviews', reviews); }, [hydrated, reviews]);
+  // Bookings, enquiries and reviews can contain personal data. Cache them only
+  // in browser-only demo mode, never when the server is the source of truth.
+  useEffect(() => {
+    if (hydrated && !SERVER_PERSISTENCE) setLocalItem('bookings', bookings);
+  }, [hydrated, bookings]);
+  useEffect(() => {
+    if (hydrated && !SERVER_PERSISTENCE) setLocalItem('enquiries', enquiries);
+  }, [hydrated, enquiries]);
+  useEffect(() => {
+    if (hydrated && !SERVER_PERSISTENCE) setLocalItem('reviews', reviews);
+  }, [hydrated, reviews]);
 
   // Try to sync with Supabase or Server API if available
   useEffect(() => {
@@ -172,15 +208,18 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
 
     async function loadRemoteContent() {
       try {
-        const res = await fetch('/api/content');
+        const res = await fetch('/api/content', { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (active && data.rooms) {
-            // Only replace local state for categories that had no saved data.
-            if (!persistedAtMount.current.rooms) setRooms(data.rooms);
-            if (!persistedAtMount.current.taxi) setTaxiRoutes(data.taxiRoutes);
-            if (!persistedAtMount.current.food) setFoodMenu(data.foodMenu);
-            if (!persistedAtMount.current.treks) setTreks(data.treks);
+            // With server persistence the server copy is authoritative, so an
+            // admin edit made on reception reaches every visitor. Without it,
+            // never overwrite edits saved in this browser.
+            const apply = (key: ContentKey) => SERVER_PERSISTENCE || !persistedAtMount.current[key];
+            if (apply('rooms')) setRooms(data.rooms);
+            if (apply('taxi')) setTaxiRoutes(data.taxiRoutes);
+            if (apply('food')) setFoodMenu(data.foodMenu);
+            if (apply('treks')) setTreks(data.treks);
           }
         }
       } catch {
@@ -244,6 +283,16 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // Keep the current list when the server is unreachable.
       }
+
+      try {
+        const res = await fetch('/api/enquiries', { credentials: 'same-origin', cache: 'no-store' });
+        if (res.ok) {
+          const data = (await res.json()) as { enquiries?: Enquiry[] };
+          if (active && Array.isArray(data.enquiries)) setEnquiries(data.enquiries);
+        }
+      } catch {
+        // Keep the current list when the server is unreachable.
+      }
     })();
 
     return () => { active = false; };
@@ -289,17 +338,35 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   };
 
   // ROOM CRUD
+  // Every mutation is optimistic, then written to site_content. If the write
+  // fails the local state rolls back and the admin sees the error.
   const addRoom = async (roomData: Omit<Room, 'id'>) => {
     const newRoom: Room = {
       ...roomData,
       id: 'room-' + Date.now(),
       status: roomData.status || 'Available',
     };
-    setRooms(prev => [newRoom, ...prev]);
+    const previous = rooms;
+    const next = [newRoom, ...rooms];
+    setRooms(next);
+    try {
+      await persistContent('rooms', next);
+    } catch (error) {
+      setRooms(previous);
+      throw error;
+    }
   };
 
   const updateRoom = async (id: string, update: Partial<Room>) => {
-    setRooms(prev => prev.map(r => r.id === id ? { ...r, ...update } : r));
+    const previous = rooms;
+    const next = rooms.map(r => r.id === id ? { ...r, ...update } : r);
+    setRooms(next);
+    try {
+      await persistContent('rooms', next);
+    } catch (error) {
+      setRooms(previous);
+      throw error;
+    }
   };
 
   const updateRoomStatus = async (id: string, status: Room['status']) => {
@@ -307,7 +374,15 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   };
 
   const deleteRoom = async (id: string) => {
-    setRooms(prev => prev.filter(r => r.id !== id));
+    const previous = rooms;
+    const next = rooms.filter(r => r.id !== id);
+    setRooms(next);
+    try {
+      await persistContent('rooms', next);
+    } catch (error) {
+      setRooms(previous);
+      throw error;
+    }
   };
 
   // TAXI CRUD
@@ -316,15 +391,39 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       ...routeData,
       id: 'route-' + Date.now(),
     };
-    setTaxiRoutes(prev => [...prev, newRoute]);
+    const previous = taxiRoutes;
+    const next = [...taxiRoutes, newRoute];
+    setTaxiRoutes(next);
+    try {
+      await persistContent('taxi', next);
+    } catch (error) {
+      setTaxiRoutes(previous);
+      throw error;
+    }
   };
 
   const updateTaxiRoute = async (id: string, route: Partial<TaxiRoute>) => {
-    setTaxiRoutes(prev => prev.map(r => r.id === id ? { ...r, ...route } : r));
+    const previous = taxiRoutes;
+    const next = taxiRoutes.map(r => r.id === id ? { ...r, ...route } : r);
+    setTaxiRoutes(next);
+    try {
+      await persistContent('taxi', next);
+    } catch (error) {
+      setTaxiRoutes(previous);
+      throw error;
+    }
   };
 
   const deleteTaxiRoute = async (id: string) => {
-    setTaxiRoutes(prev => prev.filter(r => r.id !== id));
+    const previous = taxiRoutes;
+    const next = taxiRoutes.filter(r => r.id !== id);
+    setTaxiRoutes(next);
+    try {
+      await persistContent('taxi', next);
+    } catch (error) {
+      setTaxiRoutes(previous);
+      throw error;
+    }
   };
 
   // FOOD CRUD
@@ -333,15 +432,39 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       ...foodData,
       id: 'food-' + Date.now(),
     };
-    setFoodMenu(prev => [...prev, newItem]);
+    const previous = foodMenu;
+    const next = [...foodMenu, newItem];
+    setFoodMenu(next);
+    try {
+      await persistContent('food', next);
+    } catch (error) {
+      setFoodMenu(previous);
+      throw error;
+    }
   };
 
   const updateFoodItem = async (id: string, item: Partial<FoodItem>) => {
-    setFoodMenu(prev => prev.map(f => f.id === id ? { ...f, ...item } : f));
+    const previous = foodMenu;
+    const next = foodMenu.map(f => f.id === id ? { ...f, ...item } : f);
+    setFoodMenu(next);
+    try {
+      await persistContent('food', next);
+    } catch (error) {
+      setFoodMenu(previous);
+      throw error;
+    }
   };
 
   const deleteFoodItem = async (id: string) => {
-    setFoodMenu(prev => prev.filter(f => f.id !== id));
+    const previous = foodMenu;
+    const next = foodMenu.filter(f => f.id !== id);
+    setFoodMenu(next);
+    try {
+      await persistContent('food', next);
+    } catch (error) {
+      setFoodMenu(previous);
+      throw error;
+    }
   };
 
   // TREK CRUD
@@ -350,15 +473,39 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       ...trekData,
       id: 'trek-' + Date.now(),
     };
-    setTreks(prev => [...prev, newTrek]);
+    const previous = treks;
+    const next = [...treks, newTrek];
+    setTreks(next);
+    try {
+      await persistContent('treks', next);
+    } catch (error) {
+      setTreks(previous);
+      throw error;
+    }
   };
 
   const updateTrek = async (id: string, trek: Partial<Trek>) => {
-    setTreks(prev => prev.map(t => t.id === id ? { ...t, ...trek } : t));
+    const previous = treks;
+    const next = treks.map(t => t.id === id ? { ...t, ...trek } : t);
+    setTreks(next);
+    try {
+      await persistContent('treks', next);
+    } catch (error) {
+      setTreks(previous);
+      throw error;
+    }
   };
 
   const deleteTrek = async (id: string) => {
-    setTreks(prev => prev.filter(t => t.id !== id));
+    const previous = treks;
+    const next = treks.filter(t => t.id !== id);
+    setTreks(next);
+    try {
+      await persistContent('treks', next);
+    } catch (error) {
+      setTreks(previous);
+      throw error;
+    }
   };
 
   // BOOKING
@@ -501,33 +648,49 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
 
   const updateBookingStatus = async (id: string, status: Booking['bookingStatus']) => {
     const booking = bookings.find((b) => b.id === id);
+    const previous = bookings;
     setBookings(prev => prev.map(b => (b.id === id ? { ...b, bookingStatus: status } : b)));
 
     if (SERVER_PERSISTENCE) {
-      void fetch('/api/bookings', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id, status }),
-      }).catch(() => null);
+      try {
+        const res = await fetch('/api/bookings', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ id, status }),
+        });
+        if (!res.ok) throw new Error('update failed');
+      } catch {
+        setBookings(previous);
+        throw new Error('Unable to update this reservation on the server. Please try again.');
+      }
     }
 
     if (!booking) return;
     // Keep room inventory in sync with the reservation lifecycle.
     if (status === 'CHECKED_IN') {
-      updateRoomStatus(booking.room.id, 'Engaged');
+      await updateRoomStatus(booking.room.id, 'Engaged').catch(() => null);
     } else if (status === 'CHECKED_OUT') {
-      updateRoomStatus(booking.room.id, 'On Cleaning');
+      await updateRoomStatus(booking.room.id, 'On Cleaning').catch(() => null);
     }
   };
 
   const deleteBooking = async (id: string) => {
+    const previous = bookings;
     setBookings(prev => prev.filter(b => b.id !== id));
     if (SERVER_PERSISTENCE) {
-      void fetch('/api/bookings', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      }).catch(() => null);
+      try {
+        const res = await fetch('/api/bookings', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ id }),
+        });
+        if (!res.ok) throw new Error('delete failed');
+      } catch {
+        setBookings(previous);
+        throw new Error('Unable to delete this reservation on the server. Please try again.');
+      }
     }
   };
 

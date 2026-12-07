@@ -390,7 +390,7 @@ export default function HomeClient({
           </div>
 
           <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight leading-tight max-w-4xl mx-auto">
-            Sacred Stays & Himalayan Trails in Jageshwar Dham
+            Sacred Stays &amp; Himalayan Trails near Jageshwar Dham Temple
           </h1>
 
           <p className="text-sm sm:text-base text-emerald-100 max-w-2xl mx-auto leading-relaxed">

@@ -6,7 +6,7 @@ import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
 import { breadcrumbSchema, faqSchema } from "@/lib/seo";
 import { SITE_DOMAIN, absoluteUrl } from "@/lib/site";
-import { INITIAL_ROOMS } from "@/data/mockData";
+import { getSiteContent } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Rooms & Suites near Jageshwar Temple, Almora",
@@ -36,6 +36,10 @@ export const metadata: Metadata = {
   },
 };
 
+// Dashboard edits invalidate the tagged content cache immediately;
+// this is the fallback refresh window for static HTML.
+export const revalidate = 300;
+
 const faqs = [
   {
     question: "Which rooms are closest to the Jageshwar Dham temple complex?",
@@ -64,12 +68,13 @@ const faqs = [
   },
 ];
 
-const roomsJsonLd = {
+function roomsJsonLd(rooms: Awaited<ReturnType<typeof getSiteContent>>["rooms"]) {
+  return {
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "Rooms at Jageshwar Stays",
   url: absoluteUrl("/rooms"),
-  itemListElement: INITIAL_ROOMS.map((room, index) => ({
+  itemListElement: rooms.map((room, index) => ({
     "@type": "ListItem",
     position: index + 1,
     item: {
@@ -90,13 +95,15 @@ const roomsJsonLd = {
       },
     },
   })),
-};
+  };
+}
 
-export default function RoomsPage() {
+export default async function RoomsPage() {
+  const { rooms } = await getSiteContent();
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       <PublicNav />
-      <JsonLd data={[breadcrumbSchema("/rooms", "Rooms & Suites"), faqSchema("/rooms", faqs), roomsJsonLd]} />
+      <JsonLd data={[breadcrumbSchema("/rooms", "Rooms & Suites"), faqSchema("/rooms", faqs), roomsJsonLd(rooms)]} />
 
       <main className="mx-auto max-w-7xl px-4 py-14 sm:px-8">
         <header className="max-w-3xl space-y-4">
@@ -127,7 +134,7 @@ export default function RoomsPage() {
           </p>
 
           <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {INITIAL_ROOMS.map((room) => (
+            {rooms.map((room) => (
               <article
                 key={room.id}
                 className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs"

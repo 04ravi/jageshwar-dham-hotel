@@ -1,7 +1,15 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import { CONTACT, SITE_BRAND, telUrl, whatsappUrl } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  description:
+    "This page could not be found. Explore rooms, cabs, satvik food and the Jageshwar Dham travel guide instead.",
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   return (

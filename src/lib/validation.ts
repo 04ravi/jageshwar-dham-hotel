@@ -113,6 +113,130 @@ export function validateFeedback(body: Record<string, unknown>) {
   };
 }
 
+function amount(value: unknown, label: string, max = 10_000_000): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > max) {
+    throw new ValidationError(`Invalid ${label}.`);
+  }
+  return Math.round(value);
+}
+
+function safeImageUrl(value: unknown): string {
+  const url = cleanText(value, 500, "Image", false);
+  return /^(https:\/\/|\/)/.test(url) ? url : "";
+}
+
+const ROOM_CATEGORIES = new Set(["Deluxe", "Suite", "Cottage", "Standard"]);
+const ROOM_STATUSES = new Set([
+  "Available",
+  "On Cleaning",
+  "Engaged",
+  "Maintenance",
+  "Vacant",
+  "Booked",
+]);
+
+function cleanRoom(value: unknown) {
+  if (!isPlainObject(value)) throw new ValidationError("Select a room to continue.");
+  const category = cleanText(value.category, 30, "Room category", false);
+  const status = cleanText(value.status, 30, "Room status", false);
+  const amenities = Array.isArray(value.amenities)
+    ? value.amenities
+        .slice(0, 12)
+        .map((item) => cleanText(item, 60, "Amenity", false))
+        .filter(Boolean)
+    : [];
+  return {
+    id: cleanText(value.id, 60, "Room ID", false),
+    name: cleanText(value.name, 120, "Room name"),
+    category: ROOM_CATEGORIES.has(category) ? category : "Deluxe",
+    description: cleanText(value.description, 600, "Room description", false),
+    pricePerNight: amount(value.pricePerNight, "room price"),
+    capacityAdults: Math.min(Math.max(Number(value.capacityAdults) || 1, 1), 20),
+    capacityChildren: Math.min(Math.max(Number(value.capacityChildren) || 0, 0), 20),
+    distanceFromTemple: cleanText(value.distanceFromTemple, 80, "Temple distance", false),
+    distanceMeters: Math.min(Math.max(Number(value.distanceMeters) || 0, 0), 50_000),
+    view: cleanText(value.view, 120, "Room view", false),
+    image: safeImageUrl(value.image),
+    amenities,
+    status: ROOM_STATUSES.has(status) ? status : "Available",
+    roomNumber: cleanText(value.roomNumber, 20, "Room number", false) || undefined,
+  };
+}
+
+function cleanTaxi(value: unknown) {
+  if (!isPlainObject(value) || !isPlainObject(value.route)) return undefined;
+  const route = value.route;
+  const vehicle = value.vehicle === "SUV" ? "SUV" : "Sedan";
+  return {
+    route: {
+      id: cleanText(route.id, 60, "Route ID", false),
+      from: cleanText(route.from, 100, "Pickup point", false),
+      to: cleanText(route.to, 100, "Drop point", false),
+      distance: cleanText(route.distance, 40, "Distance", false),
+      duration: cleanText(route.duration, 40, "Duration", false),
+      priceSedan: amount(route.priceSedan, "sedan fare"),
+      priceSUV: amount(route.priceSUV, "SUV fare"),
+      description: cleanText(route.description, 400, "Route description", false),
+    },
+    vehicle,
+    pickupTime: cleanText(value.pickupTime, 20, "Pickup time", false) || undefined,
+  };
+}
+
+function cleanFoodItems(value: unknown) {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const items = value.slice(0, 30).flatMap((entry) => {
+    if (!isPlainObject(entry) || !isPlainObject(entry.item)) return [];
+    const item = entry.item;
+    return [
+      {
+        item: {
+          id: cleanText(item.id, 60, "Item ID", false),
+          name: cleanText(item.name, 120, "Item name"),
+          category: cleanText(item.category, 60, "Item category", false),
+          description: cleanText(item.description, 400, "Item description", false),
+          price: amount(item.price, "item price", 100_000),
+          isVeg: item.isVeg !== false,
+          image: safeImageUrl(item.image),
+        },
+        quantity: Math.min(Math.max(Math.trunc(Number(entry.quantity)) || 1, 1), 50),
+      },
+    ];
+  });
+  return items.length > 0 ? items : undefined;
+}
+
+function cleanTreks(value: unknown) {
+  if (!Array.isArray(value) || value.length === 0) return undefined;
+  const booked = value.slice(0, 30).flatMap((entry) => {
+    if (!isPlainObject(entry) || !isPlainObject(entry.trek)) return [];
+    const trek = entry.trek;
+    const includes = Array.isArray(trek.includes)
+      ? trek.includes
+          .slice(0, 10)
+          .map((item) => cleanText(item, 80, "Trek inclusion", false))
+          .filter(Boolean)
+      : [];
+    return [
+      {
+        trek: {
+          id: cleanText(trek.id, 60, "Trek ID", false),
+          title: cleanText(trek.title, 120, "Trek title"),
+          duration: cleanText(trek.duration, 40, "Trek duration", false),
+          difficulty: cleanText(trek.difficulty, 30, "Trek difficulty", false),
+          altitude: cleanText(trek.altitude, 40, "Trek altitude", false),
+          pricePerPerson: amount(trek.pricePerPerson, "trek price", 100_000),
+          image: safeImageUrl(trek.image),
+          description: cleanText(trek.description, 600, "Trek description", false),
+          includes,
+        },
+        participants: Math.min(Math.max(Math.trunc(Number(entry.participants)) || 1, 1), 50),
+      },
+    ];
+  });
+  return booked.length > 0 ? booked : undefined;
+}
+
 export function validateBooking(body: Record<string, unknown>) {
   rejectHoneypot(body.website);
   const guestName = cleanText(body.guestName, 100, "Guest name");
@@ -131,7 +255,16 @@ export function validateBooking(body: Record<string, unknown>) {
     throw new ValidationError("Check-out must be after check-in.");
   }
 
+  // Reject obviously stale requests, allowing one day of timezone slack.
+  const todayUtc = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  if (Date.parse(`${checkIn}T00:00:00Z`) < todayUtc - 86_400_000) {
+    throw new ValidationError("Check-in date cannot be in the past.");
+  }
+
   const nights = body.nights;
+  const nightsFromDates = Math.round(
+    (Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000,
+  );
   const adults = body.adults;
   const children = body.children;
   if (
@@ -141,18 +274,43 @@ export function validateBooking(body: Record<string, unknown>) {
   ) {
     throw new ValidationError("Invalid stay details.");
   }
+  if (nights !== nightsFromDates) {
+    throw new ValidationError("Stay dates and number of nights do not match.");
+  }
+  const stayNights = nights as number;
 
   const amountFields = ["roomAmount", "taxiAmount", "foodAmount", "trekAmount", "subtotal", "totalAmount"];
   for (const field of amountFields) {
-    const amount = body[field];
-    if (typeof amount !== "number" || !Number.isFinite(amount) || amount < 0 || amount > 10_000_000) {
+    const value = body[field];
+    if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 10_000_000) {
       throw new ValidationError("Invalid stay estimate.");
     }
   }
 
-  if (!isPlainObject(body.room) || typeof body.room.name !== "string") {
-    throw new ValidationError("Select a room to continue.");
-  }
+  const room = cleanRoom(body.room);
+  const taxi = cleanTaxi(body.taxi);
+  const foodItems = cleanFoodItems(body.foodItems);
+  const treks = cleanTreks(body.treks);
+
+  // Recompute the estimate from the itemised selection so a tampered client
+  // cannot store misleading totals in the staff folio.
+  const roomAmount = room.pricePerNight * stayNights;
+  const taxiAmount = taxi
+    ? taxi.vehicle === "SUV"
+      ? taxi.route.priceSUV
+      : taxi.route.priceSedan
+    : 0;
+  const foodAmount = (foodItems ?? []).reduce(
+    (sum, entry) => sum + entry.item.price * entry.quantity,
+    0,
+  );
+  const trekAmount = (treks ?? []).reduce(
+    (sum, entry) => sum + entry.trek.pricePerPerson * entry.participants,
+    0,
+  );
+  const subtotal = roomAmount + taxiAmount + foodAmount + trekAmount;
+  const totalAmount = subtotal;
+
   if (body.source !== "ONLINE_GUEST" && body.source !== "FRONT_DESK_ADMIN") {
     throw new ValidationError("Invalid booking source.");
   }
@@ -191,19 +349,19 @@ export function validateBooking(body: Record<string, unknown>) {
     aadhaarLast4,
     checkIn,
     checkOut,
-    nights,
+    nights: stayNights,
     adults,
     children,
-    room: body.room,
-    taxi: isPlainObject(body.taxi) ? body.taxi : undefined,
-    foodItems: Array.isArray(body.foodItems) ? body.foodItems.slice(0, 30) : undefined,
-    treks: Array.isArray(body.treks) ? body.treks.slice(0, 30) : undefined,
-    roomAmount: body.roomAmount,
-    taxiAmount: body.taxiAmount,
-    foodAmount: body.foodAmount,
-    trekAmount: body.trekAmount,
-    subtotal: body.subtotal,
-    totalAmount: body.totalAmount,
+    room,
+    taxi,
+    foodItems,
+    treks,
+    roomAmount,
+    taxiAmount,
+    foodAmount,
+    trekAmount,
+    subtotal,
+    totalAmount,
     bookingStatus: body.bookingStatus,
     acceptedRefundPolicy: body.acceptedRefundPolicy === true,
     specialRequests: cleanText(body.specialRequests, 1000, "Special requests", false),

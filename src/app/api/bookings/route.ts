@@ -107,8 +107,64 @@ export async function GET(request: Request) {
   }
 }
 
-export async function POST(request: Request) {
-  let uploadedPath: string | undefined;
+/**
+ * The browser tells us which room, cab, dishes and treks the guest picked.
+ * Prices must come from the catalogue, never from the request, so a tampered
+ * payload cannot store a ₹1 room or a deleted dish in the staff folio.
+ */
+async function withCatalogPrices(
+  payload: ReturnType<Awaited<typeof import('@/lib/validation')>['validateBooking']>,
+) {
+  const { getSiteContent } = await import('@/lib/site-content');
+  const content = await getSiteContent();
+
+  if (payload.room.id) {
+    const room = content.rooms.find((entry) => entry.id === payload.room.id);
+    if (room) payload.room = room as typeof payload.room;
+  }
+
+  if (payload.taxi) {
+    const route = content.taxiRoutes.find((entry) => entry.id === payload.taxi?.route.id);
+    if (route) payload.taxi = { ...payload.taxi, route };
+  }
+
+  if (payload.foodItems) {
+    const items = payload.foodItems.flatMap((entry) => {
+      const item = content.foodMenu.find((dish) => dish.id === entry.item.id);
+      return item ? [{ ...entry, item }] : [];
+    });
+    payload.foodItems = items.length > 0 ? items : undefined;
+  }
+
+  if (payload.treks) {
+    const treks = payload.treks.flatMap((entry) => {
+      const trek = content.treks.find((option) => option.id === entry.trek.id);
+      return trek ? [{ ...entry, trek }] : [];
+    });
+    payload.treks = treks.length > 0 ? treks : undefined;
+  }
+
+  payload.roomAmount = payload.room.pricePerNight * payload.nights;
+  payload.taxiAmount = payload.taxi
+    ? payload.taxi.vehicle === 'SUV'
+      ? payload.taxi.route.priceSUV
+      : payload.taxi.route.priceSedan
+    : 0;
+  payload.foodAmount = (payload.foodItems ?? []).reduce(
+    (sum, entry) => sum + entry.item.price * entry.quantity,
+    0,
+  );
+  payload.trekAmount = (payload.treks ?? []).reduce(
+    (sum, entry) => sum + entry.trek.pricePerPerson * entry.participants,
+    0,
+  );
+  payload.subtotal =
+    payload.roomAmount + payload.taxiAmount + payload.foodAmount + payload.trekAmount;
+  payload.totalAmount = payload.subtotal;
+  return payload;
+}
+
+export async function POST(request: Request) {  let uploadedPath: string | undefined;
   try {
     const formData = await request.formData();
     const rawBooking = formData.get('booking');
@@ -130,7 +186,32 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid booking details.' }, { status: 400 });
     }
     rejectHoneypot(parsed.website);
-    const payload = validateBooking(parsed);
+    const payload = await withCatalogPrices(validateBooking(parsed));
+
+    // Public (guest) submissions are constrained server-side; only an
+    // authenticated staff session may create front-desk bookings, mark a
+    // booking as checked-in, or attach an identity document.
+    const isStaff = await isAuthorizedAdmin(request);
+    if (!isStaff) {
+      if (idFile instanceof File) {
+        return NextResponse.json(
+          { error: 'Identity documents are collected at reception, not online.' },
+          { status: 400 },
+        );
+      }
+      if (!payload.acceptedRefundPolicy) {
+        return NextResponse.json(
+          { error: 'Please accept the hotel guidelines and cancellation policy.' },
+          { status: 400 },
+        );
+      }
+      payload.source = 'ONLINE_GUEST';
+      payload.bookingStatus = 'CONFIRMED';
+      payload.aadhaarLast4 = '';
+      payload.idProofType = undefined;
+      payload.idProofNumber = undefined;
+      payload.idProofName = '';
+    }
 
     if (idFile instanceof File) {
       if (!allowedIdTypes.has(idFile.type) || idFile.size > maxIdSize) {

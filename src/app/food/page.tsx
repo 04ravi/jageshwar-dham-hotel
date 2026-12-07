@@ -6,7 +6,7 @@ import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
 import { breadcrumbSchema, faqSchema } from "@/lib/seo";
 import { SITE_DOMAIN } from "@/lib/site";
-import { FOOD_MENU } from "@/data/mockData";
+import { getSiteContent } from "@/lib/site-content";
 
 export const metadata: Metadata = {
   title: "Satvik & Kumaoni Food near Jageshwar Dham Temple",
@@ -35,6 +35,10 @@ export const metadata: Metadata = {
   },
 };
 
+// Dashboard edits invalidate the tagged content cache immediately;
+// this is the fallback refresh window for static HTML.
+export const revalidate = 300;
+
 const faqs = [
   {
     question: "Do you serve satvik food without onion and garlic?",
@@ -58,7 +62,8 @@ const faqs = [
   },
 ];
 
-export default function FoodPage() {
+export default async function FoodPage() {
+  const { foodMenu } = await getSiteContent();
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-stone-900">
       <PublicNav />
@@ -92,7 +97,7 @@ export default function FoodPage() {
           </p>
 
           <div className="mt-6 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-            {FOOD_MENU.map((item) => (
+            {foodMenu.map((item) => (
               <article
                 key={item.id}
                 className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs"

@@ -13,6 +13,8 @@ const securityHeaders: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-DNS-Prefetch-Control": "on",
   "Permissions-Policy":
     "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()",
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
@@ -44,8 +46,18 @@ function rateLimited(key: string, limit: number, windowMs: number): boolean {
   const now = Date.now();
   const current = buckets.get(key);
   if (!current || current.resetAt <= now) {
+    // Reclaim expired buckets instead of clearing every limit at once.
+    if (buckets.size > 2000) {
+      for (const [entryKey, bucket] of buckets) {
+        if (bucket.resetAt <= now) buckets.delete(entryKey);
+      }
+      // Still oversized: drop the oldest inserted key (Map preserves order).
+      if (buckets.size > 4000) {
+        const oldest = buckets.keys().next().value;
+        if (oldest) buckets.delete(oldest);
+      }
+    }
     buckets.set(key, { count: 1, resetAt: now + windowMs });
-    if (buckets.size > 2000) buckets.clear();
     return false;
   }
   current.count += 1;
@@ -85,7 +97,12 @@ export async function proxy(request: NextRequest) {
         pathname.startsWith(path),
       );
     if (limitedPath) {
-      const limit = limitedPath === "/api/admin/login" ? 10 : 12;
+      const limit =
+        limitedPath === "/api/admin/login"
+          ? 10
+          : limitedPath === "/api/feedback"
+            ? 6
+            : 8;
       if (rateLimited(`${limitedPath}:${clientKey(request)}`, limit, 10 * 60 * 1000)) {
         return NextResponse.json(
           { error: "Too many requests. Please wait a few minutes and try again." },

@@ -4,7 +4,9 @@ import HomeSeoContent from "@/components/HomeSeoContent";
 import { SITE_BRAND } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: `Rooms & Stays near Jageshwar Temple, Almora | ${SITE_BRAND}`,
+  title: {
+    absolute: `Rooms & Stays near Jageshwar Temple, Almora | ${SITE_BRAND}`,
+  },
   description:
     "Book a heritage room or family cottage near Jageshwar Dham temple in Almora. Add Kathgodam or Pantnagar cabs, satvik Kumaoni meals and guided Vridh Jageshwar treks. Enquire directly with the retreat.",
   keywords: [

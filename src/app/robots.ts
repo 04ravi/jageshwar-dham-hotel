@@ -7,11 +7,13 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/admin/", "/api/", "/_next/"],
+        // Keep private tooling out of the index. Do NOT block /_next/: Google
+        // needs the CSS and JS bundles to render the pages it crawls.
+        disallow: ["/admin", "/admin/", "/api/"],
       },
       {
-        // Common AI/scraper bots - keep public pages indexable but avoid noise.
-        userAgent: ["GPTBot", "CCBot"],
+        // AI crawlers may read the public guide pages, but never the dashboard.
+        userAgent: ["GPTBot", "CCBot", "Google-Extended"],
         disallow: ["/admin", "/api/"],
       },
     ],

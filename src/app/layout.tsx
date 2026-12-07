@@ -60,9 +60,13 @@ export const metadata: Metadata = {
     description: SITE_SHORT_DESCRIPTION,
   },
   icons: {
-    icon: "/favicon.ico",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
     shortcut: "/favicon.ico",
-    apple: "/favicon.ico",
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,
@@ -105,11 +109,14 @@ const hotelJsonLd = {
     name: CONTACT.ownerName,
   },
   image: [
-    "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80",
+    absoluteUrl("/images/jageshwar/temple-wide.jpg"),
+    absoluteUrl("/images/jageshwar/hero-jageshwar.jpg"),
+    absoluteUrl("/images/jageshwar/complex.jpg"),
   ],
-  logo: absoluteUrl("/favicon.ico"),
+  logo: absoluteUrl("/logo.png"),
   priceRange: "₹1,600 - ₹5,800",
+  currenciesAccepted: "INR",
+  paymentAccepted: "Cash, UPI",
   checkinTime: "12:00",
   checkoutTime: "10:00",
   numberOfRooms: 6,
