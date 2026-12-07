@@ -19,6 +19,18 @@ function safeEqual(left: string, right: string): boolean {
   return mismatch === 0;
 }
 
+/**
+ * Owner sign-in.
+ *
+ * Credentials are checked against, in order:
+ *   1. Supabase Auth accounts (allowlisted through SUPABASE_ADMIN_EMAILS)
+ *   2. STAFF_ADMIN_EMAIL / STAFF_ADMIN_PASSWORD
+ *   3. The built-in owner account
+ *
+ * Steps 2 and 3 stay available even when Supabase is configured, so enabling
+ * the database never locks the owner out of the dashboard. A Supabase account
+ * that signs in successfully but is not allowlisted is still rejected.
+ */
 export async function POST(request: Request) {
   try {
     const body = await readJson(request, 16 * 1024);
@@ -30,51 +42,62 @@ export async function POST(request: Request) {
 
     let subject: string | null = null;
     const supabase = createClientSafe();
+    let supabaseRejected = false;
 
     if (supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error || !data.session || !data.user?.email) {
-        return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
+      if (!error && data.session && data.user?.email) {
+        const allowed = (process.env.SUPABASE_ADMIN_EMAILS ?? "")
+          .split(",")
+          .map((value) => value.trim().toLowerCase())
+          .filter(Boolean);
+        // Fail closed: a Supabase login in production needs an explicit allowlist.
+        if (allowed.length === 0 || !allowed.includes(data.user.email.toLowerCase())) {
+          return NextResponse.json({ error: "This account is not authorised." }, { status: 403 });
+        }
+        subject = data.user.email.toLowerCase();
+      } else {
+        supabaseRejected = true;
       }
-      const allowed = (process.env.SUPABASE_ADMIN_EMAILS ?? "")
-        .split(",")
-        .map((value) => value.trim().toLowerCase())
-        .filter(Boolean);
-      // Fail closed: production staff access needs an explicit allowlist.
-      if (allowed.length === 0 || !allowed.includes(data.user.email.toLowerCase())) {
-        return NextResponse.json({ error: "This account is not authorised." }, { status: 403 });
-      }
-      subject = data.user.email.toLowerCase();
-    } else if (isDemoAdminEnabled()) {
+    }
+
+    if (!subject && isDemoAdminEnabled()) {
       const demoEmail = demoAdminEmail();
-      if (!safeEqual(email, demoEmail) || !safeEqual(password, demoAdminPassword())) {
-        return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
+      if (safeEqual(email, demoEmail) && safeEqual(password, demoAdminPassword())) {
+        subject = demoEmail;
       }
-      subject = demoEmail;
-    } else if (envAdminCredentials()) {
-      // Owner login configured through environment variables (preferred).
-      const envAdmin = envAdminCredentials()!;
-      if (!safeEqual(email, envAdmin.email) || !safeEqual(password, envAdmin.password)) {
-        return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
+    }
+
+    if (!subject) {
+      const envAdmin = envAdminCredentials();
+      if (envAdmin && safeEqual(email, envAdmin.email) && safeEqual(password, envAdmin.password)) {
+        subject = envAdmin.email;
       }
-      subject = envAdmin.email;
-    } else if (isBuiltInAdminEnabled()) {
+    }
+
+    if (!subject && isBuiltInAdminEnabled()) {
       // Zero-config owner login so a fresh deployment is never locked out.
       if (
-        !safeEqual(email, builtInAdminEmail()) ||
-        !(await verifyBuiltInAdminPassword(password))
+        safeEqual(email, builtInAdminEmail()) &&
+        (await verifyBuiltInAdminPassword(password))
       ) {
-        return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
+        subject = builtInAdminEmail();
       }
-      subject = builtInAdminEmail();
-    } else {
-      return NextResponse.json(
-        {
-          error:
-            "Staff sign-in is not configured. Set STAFF_ADMIN_EMAIL and STAFF_ADMIN_PASSWORD (or Supabase Auth).",
-        },
-        { status: 503 },
-      );
+    }
+
+    if (!subject) {
+      const anyConfigured =
+        isDemoAdminEnabled() || Boolean(envAdminCredentials()) || isBuiltInAdminEnabled();
+      if (!anyConfigured && !supabaseRejected) {
+        return NextResponse.json(
+          {
+            error:
+              "Staff sign-in is not configured. Set STAFF_ADMIN_EMAIL and STAFF_ADMIN_PASSWORD (or Supabase Auth).",
+          },
+          { status: 503 },
+        );
+      }
+      return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
     }
 
     const token = await createSessionToken(subject);
