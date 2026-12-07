@@ -47,15 +47,25 @@ export async function POST(request: Request) {
     if (supabase) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (!error && data.session && data.user?.email) {
-        const allowed = (process.env.SUPABASE_ADMIN_EMAILS ?? "")
+        const accountEmail = data.user.email.trim().toLowerCase();
+        const allowlist = (process.env.SUPABASE_ADMIN_EMAILS ?? "")
           .split(",")
           .map((value) => value.trim().toLowerCase())
           .filter(Boolean);
-        // Fail closed: a Supabase login in production needs an explicit allowlist.
-        if (allowed.length === 0 || !allowed.includes(data.user.email.toLowerCase())) {
+        // An explicit allowlist always wins. If it is missing (an easy Vercel
+        // misconfiguration), only the owner identities are accepted — never
+        // "any account that can sign up in the Supabase project".
+        const ownerEmails = new Set(
+          [builtInAdminEmail(), envAdminCredentials()?.email ?? ""]
+            .map((value) => value.trim().toLowerCase())
+            .filter(Boolean),
+        );
+        const allowed =
+          allowlist.length > 0 ? allowlist.includes(accountEmail) : ownerEmails.has(accountEmail);
+        if (!allowed) {
           return NextResponse.json({ error: "This account is not authorised." }, { status: 403 });
         }
-        subject = data.user.email.toLowerCase();
+        subject = accountEmail;
       } else {
         supabaseRejected = true;
       }
