@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useHotel } from '@/context/HotelContext';
-import { Room, TaxiRoute, FoodItem, Trek, Booking, getOwnerWhatsAppAlertUrl, getOwnerEmailAlertUrl } from '@/data/mockData';
+import { Room, TaxiRoute, FoodItem, Trek, Booking, IdProofType, ID_PROOF_TYPES, idProofTypeLabel, getOwnerWhatsAppAlertUrl, getOwnerEmailAlertUrl } from '@/data/mockData';
 import { CONTACT } from '@/lib/site';
 import BookingSummaryModal from '@/components/BookingSummaryModal';
 import ImageUploadField from '@/components/ImageUploadField';
@@ -39,6 +39,7 @@ export default function AdminDashboard() {
     updateTrek,
     deleteTrek,
     addBooking,
+    updateBookingIdProof,
     updateBookingStatus,
     deleteBooking,
   } = useHotel();
@@ -51,6 +52,13 @@ export default function AdminDashboard() {
 
   // Booking summary modal
   const [selectedBookingSummary, setSelectedBookingSummary] = useState<Booking | null>(null);
+
+  // Check-in ID capture modal (staff records the document at reception)
+  const [idModalBooking, setIdModalBooking] = useState<Booking | null>(null);
+  const [idFormType, setIdFormType] = useState<IdProofType>('AADHAAR');
+  const [idFormNumber, setIdFormNumber] = useState('');
+  const [idFormFile, setIdFormFile] = useState<File | null>(null);
+  const [isSavingId, setIsSavingId] = useState(false);
 
   // 1. Room Modal State (Add/Edit)
   const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
@@ -107,7 +115,8 @@ export default function AdminDashboard() {
   const [walkinName, setWalkinName] = useState('');
   const [walkinPhone, setWalkinPhone] = useState('');
   const [walkinEmail, setWalkinEmail] = useState('');
-  const [walkinAadhaar, setWalkinAadhaar] = useState('');
+  const [walkinIdType, setWalkinIdType] = useState<IdProofType>('AADHAAR');
+  const [walkinIdNumber, setWalkinIdNumber] = useState('');
   const [walkinIdFile, setWalkinIdFile] = useState<File | null>(null);
   const [walkinCheckIn, setWalkinCheckIn] = useState('2026-11-20');
   const [walkinCheckOut, setWalkinCheckOut] = useState('2026-11-22');
@@ -356,6 +365,10 @@ export default function AdminDashboard() {
       alert('Please enter guest full name.');
       return;
     }
+    if (!walkinIdNumber.trim() && !walkinIdFile) {
+      alert('Please enter the guest ID number or attach a photo of the ID document.');
+      return;
+    }
 
     const d1 = new Date(walkinCheckIn);
     const d2 = new Date(walkinCheckOut);
@@ -381,15 +394,18 @@ export default function AdminDashboard() {
 
     const subtotal = roomAmt + taxiAmt + foodAmt + trekAmt;
 
-    const cleanAadhaar = walkinAadhaar.replace(/\s+/g, '');
-    const aadhaarLast4 = cleanAadhaar.length >= 4 ? cleanAadhaar.slice(-4) : undefined;
+    const cleanIdNumber = walkinIdNumber.replace(/\s+/g, '');
+    const aadhaarLast4 =
+      walkinIdType === 'AADHAAR' && cleanIdNumber.length >= 4 ? cleanIdNumber.slice(-4) : undefined;
 
     const booking = await addBooking({
       source: 'FRONT_DESK_ADMIN',
       guestName: walkinName,
       guestEmail: walkinEmail || 'reception-walkin@jageshwarretreat.com',
       guestPhone: walkinPhone || '+91 98765 00000',
-      idProofName: walkinIdFile?.name || 'Aadhaar Verified at Reception',
+      idProofType: walkinIdType,
+      idProofNumber: walkinIdNumber.trim() || undefined,
+      idProofName: walkinIdFile?.name || `${idProofTypeLabel(walkinIdType)} verified at reception`,
       idProofFile: walkinIdFile || undefined,
       aadhaarLast4,
       checkIn: walkinCheckIn,
@@ -416,11 +432,45 @@ export default function AdminDashboard() {
     setWalkinName('');
     setWalkinPhone('');
     setWalkinEmail('');
-    setWalkinAadhaar('');
+    setWalkinIdNumber('');
+    setWalkinIdType('AADHAAR');
     setWalkinIdFile(null);
 
     // Open booking summary immediately
     setSelectedBookingSummary(booking);
+  };
+
+  // CHECK-IN ID DOCUMENT (recorded by staff at reception)
+  const handleOpenIdModal = (booking: Booking) => {
+    setIdModalBooking(booking);
+    setIdFormType(booking.idProofType ?? 'AADHAAR');
+    setIdFormNumber(booking.idProofNumber ?? '');
+    setIdFormFile(null);
+  };
+
+  const handleSaveIdProof = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!idModalBooking) return;
+    if (!idFormNumber.trim() && !idFormFile) {
+      alert('Please enter the ID number or attach a photo of the document.');
+      return;
+    }
+
+    setIsSavingId(true);
+    try {
+      await updateBookingIdProof(idModalBooking.id, {
+        type: idFormType,
+        number: idFormNumber,
+        file: idFormFile,
+      });
+      // Recording the ID is part of reception check-in.
+      if (idModalBooking.bookingStatus === 'CONFIRMED') {
+        await updateBookingStatus(idModalBooking.id, 'CHECKED_IN');
+      }
+      setIdModalBooking(null);
+    } finally {
+      setIsSavingId(false);
+    }
   };
 
   // Filtered Bookings for search
@@ -727,7 +777,7 @@ export default function AdminDashboard() {
                 On-Site Guest Walk-In & Instant Booking
               </h2>
               <p className="text-xs text-stone-500 mt-0.5">
-                Check in walk-in pilgrims, collect Aadhaar / ID proof, book cabs/meals, and print an instant booking summary.
+                Check in walk-in pilgrims, record any government photo ID (Aadhaar, PAN, DL, Passport or Voter ID), book cabs/meals, and print an instant booking summary.
               </p>
             </div>
 
@@ -832,26 +882,43 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* ID PROOF & AADHAAR AT RECEPTION (Requirement 5) */}
+              {/* ID PROOF VERIFICATION AT RECEPTION (Requirement 5) */}
               <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-3">
                 <span className="font-bold text-emerald-950 block text-xs">
-                  🪪 Identity Verification (Aadhaar / Voter ID / Passport)
+                  🪪 Guest Identity Verification (recorded at reception)
                 </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <p className="text-[11px] text-emerald-900/80">
+                  Select the document type, enter the ID number and attach a photo. Guests can show any
+                  government photo ID; staff can reveal the full number from the Bookings tab.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block font-bold text-stone-700 mb-1">Aadhaar Card Number</label>
+                    <label className="block font-bold text-stone-700 mb-1">Document Type</label>
+                    <select
+                      value={walkinIdType}
+                      onChange={(e) => setWalkinIdType(e.target.value as IdProofType)}
+                      className="w-full p-2 rounded-lg border bg-white font-bold"
+                    >
+                      {ID_PROOF_TYPES.map((t) => (
+                        <option key={t.value} value={t.value}>{t.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-stone-700 mb-1">{idProofTypeLabel(walkinIdType)} Number</label>
                     <input
                       type="text"
-                      maxLength={14}
-                      value={walkinAadhaar}
-                      onChange={(e) => setWalkinAadhaar(e.target.value)}
-                      placeholder="12-digit Aadhaar"
+                      maxLength={24}
+                      value={walkinIdNumber}
+                      onChange={(e) => setWalkinIdNumber(e.target.value)}
+                      placeholder={ID_PROOF_TYPES.find(t => t.value === walkinIdType)?.placeholder}
                       className="w-full p-2 rounded-lg border bg-white font-mono"
                     />
                   </div>
 
                   <div>
-                    <label className="block font-bold text-stone-700 mb-1">Attach ID Proof (PDF / Photo)</label>
+                    <label className="block font-bold text-stone-700 mb-1">Attach ID Photo / PDF</label>
                     <input
                       type="file"
                       accept="application/pdf,image/*"
@@ -861,6 +928,12 @@ export default function AdminDashboard() {
                     />
                   </div>
                 </div>
+
+                {walkinIdFile && (
+                  <p className="text-[11px] font-semibold text-emerald-800">
+                    ✓ ID document attached: {walkinIdFile.name}
+                  </p>
+                )}
               </div>
 
               {/* ON-SITE ADD-ON SERVICES (Requirement 1 & 4) */}
@@ -983,7 +1056,7 @@ export default function AdminDashboard() {
               <div>
                 <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Guest Reservations & Folios</h2>
                 <p className="text-xs text-stone-500">
-                  Track guest check-in, Aadhaar verification, stay estimates and printable booking summaries.
+                  Track guest check-in, ID verification, stay estimates and printable booking summaries.
                 </p>
               </div>
 
@@ -1004,7 +1077,7 @@ export default function AdminDashboard() {
                       <th className="p-4">Booking Ref</th>
                       <th className="p-4">Guest Details</th>
                       <th className="p-4">Room & Dates</th>
-                      <th className="p-4">ID Proof / Aadhaar</th>
+                      <th className="p-4">ID Proof / Document</th>
                       <th className="p-4 text-right">Stay Amount</th>
                       <th className="p-4 text-center">Status</th>
                       <th className="p-4 text-right">Actions</th>
@@ -1034,23 +1107,38 @@ export default function AdminDashboard() {
                         </td>
 
                         <td className="p-4">
-                          {bk.aadhaarLast4 ? (
-                            <span className="bg-stone-100 text-stone-800 px-2 py-0.5 rounded text-[10px] font-bold block mb-1">
-                              Aadhaar: •••• {bk.aadhaarLast4}
-                            </span>
-                          ) : null}
-                          {bk.idProofData ? (
-                            <a
-                              href={bk.idProofData}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-[11px] text-blue-700 hover:underline font-bold"
-                            >
-                              🔍 View Document
-                            </a>
+                          {bk.idProofType || bk.idProofNumber || bk.idProofName ? (
+                            <div className="space-y-1">
+                              <span className="bg-stone-100 text-stone-800 px-2 py-0.5 rounded text-[10px] font-bold block w-fit">
+                                {idProofTypeLabel(bk.idProofType)}
+                              </span>
+                              {bk.idProofNumber ? (
+                                <details className="text-[10px] text-stone-700">
+                                  <summary className="cursor-pointer font-mono font-bold">
+                                    •••• {bk.idProofNumber.replace(/\s+/g, '').slice(-4)}{' '}
+                                    <span className="text-[9px] font-normal text-stone-400">show</span>
+                                  </summary>
+                                  <span className="font-mono break-all">{bk.idProofNumber}</span>
+                                </details>
+                              ) : null}
+                              {bk.idProofData ? (
+                                <a
+                                  href={bk.idProofData}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-[11px] text-blue-700 hover:underline font-bold block"
+                                >
+                                  🔍 View ID photo
+                                </a>
+                              ) : (
+                                <span className="text-[10px] text-stone-400 block">
+                                  {bk.idProofName || 'No photo attached'}
+                                </span>
+                              )}
+                            </div>
                           ) : (
-                            <span className="text-[10px] text-stone-400">
-                              {bk.idProofName || 'No document attached'}
+                            <span className="text-[10px] text-amber-700 font-semibold">
+                              ⏳ ID pending — collect at check-in
                             </span>
                           )}
                         </td>
@@ -1074,6 +1162,14 @@ export default function AdminDashboard() {
                         </td>
 
                         <td className="p-4 text-right space-y-1">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenIdModal(bk)}
+                            className="bg-amber-600 text-white px-2.5 py-1 rounded-md text-[11px] font-bold hover:bg-amber-700 block ml-auto"
+                          >
+                            🪪 {bk.idProofNumber || bk.idProofData ? 'Update ID' : 'Add Check-In ID'}
+                          </button>
+
                           <button
                             type="button"
                             onClick={() => setSelectedBookingSummary(bk)}
@@ -1921,7 +2017,104 @@ export default function AdminDashboard() {
       )}
 
       {/* ======================================================================= */}
-      {/* MODAL 5: BOOKING SUMMARY & PRINTABLE FOLIO                                */}
+      {/* MODAL 5: CHECK-IN ID DOCUMENT (STAFF RECORDS AT RECEPTION)                */}
+      {/* ======================================================================= */}
+      {idModalBooking && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl border border-stone-200">
+            <div className="flex items-start justify-between gap-3 border-b border-stone-200 bg-[#0B2B20] px-5 py-4 rounded-t-2xl text-white">
+              <div>
+                <h3 className="font-serif text-lg font-bold">🪪 Record Guest ID at Check-In</h3>
+                <p className="text-[11px] text-emerald-200">
+                  {idModalBooking.bookingNumber} • {idModalBooking.guestName}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIdModalBooking(null)}
+                className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 text-xs font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveIdProof} className="space-y-4 p-5 text-xs">
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">Document Type *</label>
+                <select
+                  value={idFormType}
+                  onChange={(e) => setIdFormType(e.target.value as IdProofType)}
+                  className="w-full p-2.5 rounded-lg border bg-stone-50 font-bold"
+                >
+                  {ID_PROOF_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">
+                  {idProofTypeLabel(idFormType)} Number
+                </label>
+                <input
+                  type="text"
+                  maxLength={24}
+                  value={idFormNumber}
+                  onChange={(e) => setIdFormNumber(e.target.value)}
+                  placeholder={ID_PROOF_TYPES.find(t => t.value === idFormType)?.placeholder}
+                  className="w-full p-2.5 rounded-lg border bg-stone-50 font-mono"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-stone-700 mb-1">ID Photo / PDF (camera or file)</label>
+                <input
+                  type="file"
+                  accept="application/pdf,image/*"
+                  capture="environment"
+                  onChange={(e) => setIdFormFile(e.target.files?.[0] || null)}
+                  className="w-full text-[11px] file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[10px] file:font-bold file:bg-[#0B2B20] file:text-white"
+                />
+                {idFormFile && (
+                  <p className="mt-1 text-[11px] font-semibold text-emerald-800">
+                    ✓ Ready to attach: {idFormFile.name}
+                  </p>
+                )}
+                <p className="mt-1 text-[10px] text-stone-500">
+                  The document is stored with this booking. Guests can present Aadhaar, PAN, Driving License,
+                  Passport or Voter ID.
+                </p>
+              </div>
+
+              {idModalBooking.bookingStatus === 'CONFIRMED' && (
+                <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+                  Saving the ID will also mark this reservation as <strong>CHECKED_IN</strong>.
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setIdModalBooking(null)}
+                  className="px-4 py-2 rounded-xl border border-stone-300 font-bold text-stone-700"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingId}
+                  className="px-5 py-2 rounded-xl bg-[#0B2B20] text-white font-bold disabled:opacity-60"
+                >
+                  {isSavingId ? 'Saving…' : 'Save ID & Check In'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================================= */}
+      {/* MODAL 6: BOOKING SUMMARY & PRINTABLE FOLIO                                */}
       {/* ======================================================================= */}
       {selectedBookingSummary && (
         <BookingSummaryModal

@@ -134,32 +134,6 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
               <p className="font-bold text-stone-900 text-sm">{booking.guestName}</p>
               <p className="text-stone-700">📱 {booking.guestPhone}</p>
               <p className="text-stone-700">✉️ {booking.guestEmail}</p>
-
-              {/* ID Proof Display */}
-              <div className="mt-2 pt-2 border-t border-stone-200">
-                <span className="text-[10px] uppercase font-bold text-stone-500 block">Identity Verification:</span>
-                <div className="flex items-center gap-2 mt-0.5">
-                  <span className="text-emerald-700 font-bold">✓ ID Document on File:</span>
-                  <span className="font-mono text-stone-800">{booking.idProofName || 'aadhaar_doc.pdf'}</span>
-                  {booking.aadhaarLast4 && (
-                    <span className="bg-stone-200 text-stone-800 px-1.5 py-0.5 rounded text-[10px] font-bold">
-                      Aadhaar: •••• {booking.aadhaarLast4}
-                    </span>
-                  )}
-                </div>
-
-                {/* If ID proof data URL exists, show direct view link */}
-                {booking.idProofData && (
-                  <a
-                    href={booking.idProofData}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block mt-1 text-[11px] text-blue-700 hover:underline font-semibold"
-                  >
-                    🔍 View Uploaded ID Document →
-                  </a>
-                )}
-              </div>
             </div>
 
             <div className="space-y-1 sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0 border-stone-200">
@@ -260,6 +234,14 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
             </div>
           </div>
 
+          {/* CHECK-IN ID INSTRUCTION */}
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-[11px] leading-relaxed text-emerald-900">
+            <strong className="block text-emerald-950">🪪 Carry your original photo ID for check-in</strong>
+            Please bring one original government photo ID (Aadhaar, PAN, Driving License, Passport or Voter ID)
+            and show it at the reception desk. Reception staff will record the document number and a photo of
+            the ID at the time of check-in.
+          </div>
+
           {/* OWNER ARRANGEMENT INSTRUCTION */}
           <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
             <strong className="block text-amber-950">Please alert the owner for arrangements</strong>
@@ -284,7 +266,7 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
               <span className="font-bold text-stone-700 block">Important Guidelines & House Rules:</span>
               <p>• Check-in: 12:00 PM | Check-out: 10:00 AM.</p>
               <p>• Alcohol and non-vegetarian food are strictly prohibited in the holy temple periphery.</p>
-              <p>• Please present Govt. Photo ID proof (Aadhaar/Passport/Voter ID) at reception check-in.</p>
+              <p>• Please carry an original Govt. photo ID (Aadhaar/PAN/DL/Passport/Voter ID) and present it at reception during check-in.</p>
             </div>
             <div className="text-center space-y-6 self-end sm:self-auto">
               <div className="w-36 border-b border-stone-400"></div>

@@ -56,6 +56,10 @@ interface HotelContextType {
   updateTrek: (id: string, trek: Partial<Trek>) => Promise<void>;
   deleteTrek: (id: string) => Promise<void>;
   addBooking: (booking: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string }) => Promise<Booking>;
+  updateBookingIdProof: (
+    id: string,
+    proof: { type: Booking['idProofType']; number?: string; file?: File | null },
+  ) => Promise<void>;
   updateBookingStatus: (id: string, status: Booking['bookingStatus']) => Promise<void>;
   deleteBooking: (id: string) => Promise<void>;
   addEnquiry: (enquiry: Omit<Enquiry, 'id' | 'createdAt'>) => Promise<void>;
@@ -313,7 +317,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       bookingNumber,
       createdAt: new Date().toISOString(),
       idProofData: idProofDataUrl,
-      idProofName: bookingData.idProofFile?.name || bookingData.idProofName || 'aadhaar_doc.pdf',
+      idProofName: bookingData.idProofFile?.name || bookingData.idProofName,
       notificationStatus: 'sent',
     };
 
@@ -325,6 +329,42 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
     }
 
     return newBooking;
+  };
+
+  const updateBookingIdProof = async (
+    id: string,
+    proof: { type: Booking['idProofType']; number?: string; file?: File | null },
+  ) => {
+    let dataUrl: string | undefined;
+    if (proof.file) {
+      try {
+        dataUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(proof.file!);
+        });
+      } catch {
+        // Keep any previously stored document if the new read fails.
+      }
+    }
+
+    const digits = (proof.number || '').replace(/\s+/g, '');
+    const aadhaarLast4 = proof.type === 'AADHAAR' && digits.length >= 4 ? digits.slice(-4) : undefined;
+
+    setBookings(prev =>
+      prev.map(b =>
+        b.id === id
+          ? {
+              ...b,
+              idProofType: proof.type ?? b.idProofType,
+              idProofNumber: proof.number?.trim() || b.idProofNumber,
+              idProofName: proof.file?.name || b.idProofName,
+              idProofData: dataUrl ?? b.idProofData,
+              aadhaarLast4: aadhaarLast4 ?? b.aadhaarLast4,
+            }
+          : b,
+      ),
+    );
   };
 
   const updateBookingStatus = async (id: string, status: Booking['bookingStatus']) => {
@@ -409,6 +449,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       updateTrek,
       deleteTrek,
       addBooking,
+      updateBookingIdProof,
       updateBookingStatus,
       deleteBooking,
       addEnquiry,

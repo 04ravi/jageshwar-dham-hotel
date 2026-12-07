@@ -51,6 +51,21 @@ export interface Trek {
   includes: string[];
 }
 
+export type IdProofType = 'AADHAAR' | 'PAN' | 'DRIVING_LICENSE' | 'PASSPORT' | 'VOTER_ID' | 'OTHER';
+
+export const ID_PROOF_TYPES: { value: IdProofType; label: string; placeholder: string }[] = [
+  { value: 'AADHAAR', label: 'Aadhaar Card', placeholder: '12-digit Aadhaar number' },
+  { value: 'PAN', label: 'PAN Card', placeholder: '10-character PAN (e.g. ABCDE1234F)' },
+  { value: 'DRIVING_LICENSE', label: 'Driving License', placeholder: 'Driving license number' },
+  { value: 'PASSPORT', label: 'Passport', placeholder: 'Passport number' },
+  { value: 'VOTER_ID', label: 'Voter ID (EPIC)', placeholder: 'Voter ID / EPIC number' },
+  { value: 'OTHER', label: 'Other Govt. ID', placeholder: 'Document number' },
+];
+
+export function idProofTypeLabel(type?: IdProofType | string): string {
+  return ID_PROOF_TYPES.find((t) => t.value === type)?.label ?? 'Govt. ID';
+}
+
 export interface Booking {
   id: string;
   bookingNumber: string;
@@ -59,6 +74,8 @@ export interface Booking {
   guestName: string;
   guestEmail: string;
   guestPhone: string;
+  idProofType?: IdProofType;
+  idProofNumber?: string;
   idProofName?: string;
   idProofUrl?: string;
   idProofData?: string; // Base64 data URL for local storage
@@ -407,6 +424,8 @@ export const INITIAL_BOOKINGS: Booking[] = [
     guestName: 'Amit Verma',
     guestEmail: 'amit.verma@example.com',
     guestPhone: '+91 98111 22334',
+    idProofType: 'AADHAAR',
+    idProofNumber: '1234 5678 4512',
     idProofName: 'aadhaar_amit_verma.pdf',
     aadhaarLast4: '4512',
     checkIn: '2026-11-20',
@@ -440,8 +459,9 @@ export const INITIAL_BOOKINGS: Booking[] = [
     guestName: 'Pooja Sharma',
     guestEmail: 'pooja.sharma@example.com',
     guestPhone: '+91 99222 33445',
+    idProofType: 'PASSPORT',
+    idProofNumber: 'M1234567',
     idProofName: 'passport_pooja.jpg',
-    aadhaarLast4: '7721',
     checkIn: '2026-11-18',
     checkOut: '2026-11-21',
     nights: 3,

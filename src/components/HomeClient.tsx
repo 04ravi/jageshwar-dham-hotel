@@ -38,17 +38,13 @@ export default function HomeClient({
   const [children, setChildren] = useState(0);
 
   // Cart / Booking State (Requirement 1)
-  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(
-    () => (rooms.find(r => r.status === 'Available') ?? rooms[0])?.id ?? null,
-  );
-  const selectedRoom = useMemo<Room | null>(
-    () =>
-      rooms.find(r => r.id === selectedRoomId) ??
-      rooms.find(r => r.status === 'Available') ??
-      rooms[0] ??
-      null,
-    [rooms, selectedRoomId],
-  );
+  // Start with no room selected so a first-time visitor never sees a pre-filled
+  // booking amount. A room is only added when the guest chooses one.
+  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null);
+  const selectedRoom = useMemo<Room | null>(() => {
+    if (!selectedRoomId) return null;
+    return rooms.find(r => r.id === selectedRoomId) ?? null;
+  }, [rooms, selectedRoomId]);
   const [selectedTaxi, setSelectedTaxi] = useState<{ route: TaxiRoute; vehicle: 'Sedan' | 'SUV'; pickupTime?: string } | null>(null);
   const [selectedFood, setSelectedFood] = useState<{ [id: string]: number }>({});
   const [selectedTreks, setSelectedTreks] = useState<{ [id: string]: number }>({});
@@ -57,8 +53,6 @@ export default function HomeClient({
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
   const [guestPhone, setGuestPhone] = useState('');
-  const [aadhaarNumber, setAadhaarNumber] = useState('');
-  const [idProofFile, setIdProofFile] = useState<File | null>(null);
   const [acceptedRefundPolicy, setAcceptedRefundPolicy] = useState(false);
   const [specialRequests, setSpecialRequests] = useState('');
 
@@ -145,10 +139,6 @@ export default function HomeClient({
       alert('Please enter your email for booking confirmation.');
       return;
     }
-    if (aadhaarNumber.trim() && !/^\d{4,12}$/.test(aadhaarNumber.replace(/\s+/g, ''))) {
-      alert('Please enter a valid Aadhaar or ID number.');
-      return;
-    }
     if (!acceptedRefundPolicy) {
       alert('Please agree to the hotel guidelines and cancellation policy.');
       return;
@@ -175,17 +165,11 @@ export default function HomeClient({
           return { trek, participants };
         });
 
-      const cleanAadhaar = aadhaarNumber.replace(/\s+/g, '');
-      const aadhaarLast4 = cleanAadhaar.length >= 4 ? cleanAadhaar.slice(-4) : undefined;
-
       const newBooking = await addBooking({
         source: 'ONLINE_GUEST',
         guestName,
         guestEmail,
         guestPhone,
-        idProofName: idProofFile?.name,
-        idProofFile: idProofFile || undefined,
-        aadhaarLast4,
         checkIn,
         checkOut,
         nights,
@@ -216,6 +200,16 @@ export default function HomeClient({
   };
 
   const confirmedBooking = bookings.find((b) => b.id === confirmedBookingId);
+
+  // Open the folio only when a room is chosen; otherwise guide the guest to the rooms.
+  const handleReviewBooking = () => {
+    if (!selectedRoom) {
+      setActiveTab('rooms');
+      document.getElementById('rooms')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    setIsCheckoutDrawerOpen(true);
+  };
 
   // Status badge renderer for rooms (Requirement 10)
   const renderRoomStatusBadge = (status: Room['status']) => {
@@ -367,7 +361,7 @@ export default function HomeClient({
               className="relative bg-[#0B2B20] hover:bg-[#164E3D] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-2"
             >
               <span>🛎️ My Booking</span>
-              {estimatedTotal > 0 && (
+              {selectedRoom && estimatedTotal > 0 && (
                 <span className="bg-[#C59B27] text-stone-950 font-black px-2 py-0.5 rounded-md text-[11px]">
                   ₹{estimatedTotal.toLocaleString('en-IN')}
                 </span>
@@ -454,10 +448,14 @@ export default function HomeClient({
               <div className="flex items-end">
                 <button
                   type="button"
-                  onClick={() => setIsCheckoutDrawerOpen(true)}
+                  onClick={handleReviewBooking}
                   className="w-full py-2.5 px-4 bg-[#0B2B20] hover:bg-[#164E3D] text-white text-xs font-bold rounded-xl shadow-md transition flex items-center justify-center gap-1.5"
                 >
-                  <span>✓ Review ({nights} Night{nights > 1 ? 's' : ''})</span>
+                  {selectedRoom ? (
+                    <span>✓ Review ({nights} Night{nights > 1 ? 's' : ''})</span>
+                  ) : (
+                    <span>🛏️ Choose a Room</span>
+                  )}
                 </button>
               </div>
             </div>
@@ -509,7 +507,7 @@ export default function HomeClient({
       </section>
 
       {/* 5. MAIN CONTENT AREA WITH 4 SERVICE TABS */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 py-10">
+      <main id="rooms" className="max-w-7xl mx-auto px-4 sm:px-8 py-10 scroll-mt-24">
         
         {/* MOBILE SERVICE TABS */}
         <div className="flex md:hidden overflow-x-auto gap-2 pb-4 mb-6 scrollbar-none">
@@ -1115,7 +1113,7 @@ export default function HomeClient({
                 )}
               </div>
 
-              {/* GUEST DETAILS & AADHAAR / ID PROOF FORM (Requirements 5 & 9) */}
+              {/* GUEST DETAILS & CHECK-IN ID INSTRUCTION (Requirements 5 & 9) */}
               <div className="mt-5 space-y-3.5 text-xs">
                 <span className="font-bold text-stone-900 block text-xs uppercase tracking-wider">
                   Guest Information & Verification
@@ -1159,45 +1157,12 @@ export default function HomeClient({
                   />
                 </div>
 
-                {/* ID PROOF & AADHAAR UPLOAD (Requirement 5) */}
-                <div className="p-3 bg-[#FAF8F5] rounded-xl border border-stone-200 space-y-2">
-                  <span className="font-bold text-stone-800 block text-[11px]">
-                    Govt. ID Proof (Aadhaar / Voter ID / Passport / Driving License)
-                  </span>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[10px] font-semibold text-stone-600 mb-0.5">
-                        Aadhaar / ID Card Number
-                      </label>
-                      <input
-                        type="text"
-                        maxLength={14}
-                        value={aadhaarNumber}
-                        onChange={(e) => setAadhaarNumber(e.target.value)}
-                        placeholder="12-digit Aadhaar / ID"
-                        className="w-full p-2 rounded-lg border bg-white text-xs font-mono"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-[10px] font-semibold text-stone-600 mb-0.5">
-                        Upload ID PDF / Photo
-                      </label>
-                      <input
-                        type="file"
-                        accept="application/pdf,image/jpeg,image/png,image/webp"
-                        onChange={(e) => setIdProofFile(e.target.files?.[0] || null)}
-                        className="w-full text-[11px] file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-[10px] file:font-bold file:bg-[#0B2B20] file:text-white"
-                      />
-                    </div>
-                  </div>
-
-                  {idProofFile && (
-                    <p className="text-[10px] text-emerald-800 font-semibold">
-                      ✓ Selected Document: {idProofFile.name} ({(idProofFile.size / 1024).toFixed(1)} KB)
-                    </p>
-                  )}
+                {/* CHECK-IN ID INSTRUCTION (IDs are recorded at reception, not online) */}
+                <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+                  <span className="font-bold text-amber-950 block mb-1">🪪 Original photo ID required at check-in</span>
+                  No ID is needed to request a booking online. Please carry an original government photo ID
+                  (Aadhaar, PAN, Driving License, Passport or Voter ID) and present it at the reception desk
+                  when you check in. Our staff will record your document number and a photo of the ID at that time.
                 </div>
 
                 <div>
