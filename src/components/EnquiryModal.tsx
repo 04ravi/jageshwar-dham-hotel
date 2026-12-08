@@ -185,8 +185,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Tentative Dates</label>
+                <label htmlFor="enquiry-dates" className="block font-bold text-stone-700 mb-1">Tentative Dates</label>
                 <input
+                  id="enquiry-dates"
                   type="text"
                   value={dates}
                   onChange={(e) => setDates(e.target.value)}
@@ -198,8 +199,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Number of People</label>
+                <label htmlFor="enquiry-guests" className="block font-bold text-stone-700 mb-1">Number of People</label>
                 <select
+                  id="enquiry-guests"
                   value={guests}
                   onChange={(e) => setGuests(e.target.value)}
                   className="w-full p-2.5 border rounded-lg bg-stone-50 focus:outline-emerald-800 font-medium"
@@ -212,8 +214,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Primary Interest</label>
+                <label htmlFor="enquiry-service" className="block font-bold text-stone-700 mb-1">Primary Interest</label>
                 <select
+                  id="enquiry-service"
                   value={service}
                   onChange={(e) => setService(e.target.value)}
                   className="w-full p-2.5 border rounded-lg bg-stone-50 focus:outline-emerald-800 font-medium"

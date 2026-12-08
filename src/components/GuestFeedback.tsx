@@ -198,19 +198,20 @@ export default function GuestFeedback() {
                 
                 {/* STAR RATING PICKER */}
                 <div>
-                  <label className="block text-xs font-bold text-stone-800 mb-1.5">Your Rating *</label>
-                  <div className="flex items-center gap-2">
+                  <span className="block text-xs font-bold text-stone-800 mb-1.5">Your Rating *</span>
+                  <div className="flex items-center gap-2" role="radiogroup" aria-label="Rating">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
                         key={star}
                         type="button"
                         onClick={() => setRating(star)}
+                        aria-pressed={star === rating}
                         className={`text-2xl transition hover:scale-110 ${
                           star <= rating ? 'text-amber-500' : 'text-stone-300'
                         }`}
-                        aria-label={`${star} star`}
+                        aria-label={`${star} star${star === 1 ? '' : 's'}`}
                       >
-                        ★
+                        <span aria-hidden="true">★</span>
                       </button>
                     ))}
                     <span className="text-xs font-bold text-stone-600 ml-2">
@@ -247,8 +248,9 @@ export default function GuestFeedback() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Service Experienced</label>
+                  <label htmlFor="review-service" className="block font-bold text-stone-700 mb-1">Service Experienced</label>
                   <select
+                    id="review-service"
                     value={serviceReviewed}
                     onChange={(e) => setServiceReviewed(e.target.value)}
                     className="w-full p-2.5 rounded-lg border border-stone-300 bg-white focus:outline-emerald-800 font-medium"

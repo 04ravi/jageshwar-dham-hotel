@@ -482,10 +482,11 @@ export default function HomeClient({
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-left">
               
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  📅 Check-In Date
+                <label htmlFor="stay-checkin" className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                  <span aria-hidden="true">📅</span> Check-In Date
                 </label>
                 <input
+                  id="stay-checkin"
                   type="date"
                   min={toIso(new Date())}
                   value={checkIn}
@@ -503,10 +504,11 @@ export default function HomeClient({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  📅 Check-Out Date
+                <label htmlFor="stay-checkout" className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                  <span aria-hidden="true">📅</span> Check-Out Date
                 </label>
                 <input
+                  id="stay-checkout"
                   type="date"
                   min={checkIn}
                   value={checkOut}
@@ -516,11 +518,12 @@ export default function HomeClient({
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                  👥 Guests & Occupancy
-                </label>
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                  <span aria-hidden="true">👥</span> Guests &amp; Occupancy
+                </span>
                 <div className="flex gap-2">
                   <select
+                    aria-label="Adults"
                     value={adults}
                     onChange={(e) => setAdults(Number(e.target.value))}
                     className="w-1/2 p-2.5 rounded-xl border border-stone-300 text-xs font-bold bg-[#FAF8F5]"
@@ -530,6 +533,7 @@ export default function HomeClient({
                     ))}
                   </select>
                   <select
+                    aria-label="Children"
                     value={children}
                     onChange={(e) => setChildren(Number(e.target.value))}
                     className="w-1/2 p-2.5 rounded-xl border border-stone-300 text-xs font-bold bg-[#FAF8F5]"
