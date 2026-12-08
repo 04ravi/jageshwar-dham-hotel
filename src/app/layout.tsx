@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   creator: SITE_BRAND,
   publisher: SITE_BRAND,
   category: "travel",
-  classification: "Hotel, Resort, Pilgrimage Stay",
+  classification: "Hotel, Homestay, Pilgrimage Lodging",
   referrer: "origin-when-cross-origin",
   alternates: {
     canonical: "/",

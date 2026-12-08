@@ -10,7 +10,7 @@ import { CONTACT, telUrl, whatsappUrl } from "@/lib/site";
 import { SITE_FAQS, VISIT_MONTHS } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "FAQs — Jageshwar Dham Stay, Pooja, Cabs & Travel",
+  title: "Jageshwar Dham Travel FAQs",
   description:
     "Answers to common questions about staying near Jageshwar Dham: how to reach from Kathgodam or Pantnagar, temple timings, pooja assistance, satvik food, cab bookings, check-in and direct booking.",
   alternates: { canonical: "/faq" },
@@ -18,6 +18,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: "/faq",
+    siteName: "Jageshwar Stays",
     title: "Jageshwar Dham Travel FAQs | Jageshwar Stays",
     images: [SOCIAL_IMAGE],
     description:

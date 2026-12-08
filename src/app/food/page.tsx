@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
+    siteName: "Jageshwar Stays",
     url: "/food",
     title: "Satvik & Kumaoni Food near Jageshwar Dham Temple",
     images: [SOCIAL_IMAGE],

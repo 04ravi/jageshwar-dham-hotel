@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
+    siteName: "Jageshwar Stays",
     url: "/taxi",
     title: "Kathgodam to Jageshwar Cab & Pantnagar Airport Taxi",
     images: [SOCIAL_IMAGE],

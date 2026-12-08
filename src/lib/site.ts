@@ -54,23 +54,6 @@ export const SITE_DESCRIPTION =
 export const SITE_SHORT_DESCRIPTION =
   "Heritage rooms, mountain cabs, Kumaoni food & guided Himalayan treks, 2 minutes from the Jageshwar Dham temple complex in Almora, Uttarakhand.";
 
-export const SITE_KEYWORDS = [
-  "Jageshwar Dham hotel",
-  "Jageshwar Dham retreat",
-  "hotels near Jageshwar temple",
-  "Jageshwar Dham stay",
-  "Jageshwar Almora hotel",
-  "Jageshwar Dham resort",
-  "Uttarakhand temple stay",
-  "Kumaon heritage hotel",
-  "Kathgodam to Jageshwar cab",
-  "Kumaoni food",
-  "Vridh Jageshwar trek",
-  "Jageshwar Dham rooms booking",
-  "Jyotirlinga hotel Uttarakhand",
-  "Almora boutique stay",
-];
-
 export const CONTACT = {
   ownerName: "Gokul Parsad",
   phone: "+91 7351748836",

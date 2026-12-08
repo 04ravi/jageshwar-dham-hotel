@@ -30,7 +30,7 @@ const highlights = [
   {
     href: "/food",
     title: "Satvik Kumaoni kitchen",
-    body: "Pre-book traditional Kumaoni thalis and no-onion, no-garlic pilgrim meals. The retreat follows a pure satvik premises policy in the sacred valley.",
+    body: "Pre-book traditional Kumaoni thalis and no-onion, no-garlic pilgrim meals. Jageshwar Stays follows a pure vegetarian premises policy in the sacred valley.",
     linkText: "Explore the menu →",
   },
   {

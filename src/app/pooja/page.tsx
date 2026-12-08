@@ -9,7 +9,7 @@ import { CONTACT, SITE_DOMAIN, telUrl, whatsappUrl } from "@/lib/site";
 import { POOJA_SERVICES, TRUST_POINTS } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "Pooja Assistance at Jageshwar Dham — Rudrabhishek & Maha Mrityunjaya Jaap",
+  title: "Pooja Assistance at Jageshwar Dham",
   description:
     "Plan Rudrabhishek, Maha Mrityunjaya Jaap and other rituals at Jageshwar Dham. Jageshwar Stays connects you with local pandits, samagri and timings — confirm details before you travel.",
   alternates: { canonical: "/pooja" },
@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: "/pooja",
+    siteName: "Jageshwar Stays",
     title: "Pooja Assistance at Jageshwar Dham | Jageshwar Stays",
     images: [SOCIAL_IMAGE],
     description:

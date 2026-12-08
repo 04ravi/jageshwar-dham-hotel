@@ -17,6 +17,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
+    siteName: "Jageshwar Stays",
     url: "/rooms",
     title: "Rooms & Suites near Jageshwar Temple, Almora",
     images: [SOCIAL_IMAGE],
@@ -191,7 +192,7 @@ export default async function RoomsPage() {
             </p>
           </div>
           <div className="rounded-2xl border border-stone-200 bg-white p-5">
-            <h3 className="font-bold text-[#0B2B20]">For a quiet retreat</h3>
+            <h3 className="font-bold text-[#0B2B20]">For a quiet stay</h3>
             <p className="mt-2 text-xs leading-relaxed text-stone-600">
               Heritage suites and the Dandeshwar view room face the cedar groves and shrine pathway,
               away from the busiest temple footfall.

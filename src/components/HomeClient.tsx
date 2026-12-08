@@ -452,7 +452,7 @@ export default function HomeClient({
           </h1>
 
           <p className="text-sm sm:text-base text-emerald-100 max-w-2xl mx-auto leading-relaxed">
-            Experience serene deodar forest rooms, 24/7 hot water geysers, electric kettles, authentic Kumaoni thalis, and trusted mountain cabs for temple darshan and peaceful retreats.
+            Experience serene deodar forest rooms, 24/7 hot water geysers, electric kettles, authentic Kumaoni thalis, and trusted mountain cabs for temple darshan and peaceful stays.
           </p>
 
           <a

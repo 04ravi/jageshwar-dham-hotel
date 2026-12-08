@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
+    siteName: "Jageshwar Stays",
     url: "/treks",
     title: "Vridh Jageshwar Trek & Guided Himalayan Walks",
     images: [SOCIAL_IMAGE],

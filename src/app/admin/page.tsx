@@ -446,7 +446,7 @@ export default function AdminDashboard() {
       booking = await addBooking({
         source: 'FRONT_DESK_ADMIN',
         guestName: walkinName,
-        guestEmail: walkinEmail || 'reception-walkin@jageshwarretreat.com',
+        guestEmail: walkinEmail || 'reception-walkin@jageshwarstays.com',
         guestPhone: walkinPhone || '+91 98765 00000',
         idProofType: walkinIdType,
         idProofNumber: walkinIdNumber.trim() || undefined,
@@ -1534,7 +1534,7 @@ export default function AdminDashboard() {
                     </div>
 
                     <a
-                      href={`https://wa.me/${enq.phone.replace(/\D/g, '')}?text=Namaste%20${encodeURIComponent(enq.name)}!%20Replying%20to%20your%20inquiry%20regarding%20Jageshwar%20Dham%20Retreat.`}
+                      href={`https://wa.me/${enq.phone.replace(/\D/g, '')}?text=Namaste%20${encodeURIComponent(enq.name)}!%20Replying%20to%20your%20inquiry%20regarding%20Jageshwar%20Stays.`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#25D366] text-white font-bold rounded-lg text-xs"

@@ -11,6 +11,21 @@ export const metadata: Metadata = {
   description: `The terms that apply when you request or confirm a stay with ${SITE_BRAND} near Jageshwar Dham, including house rules, check-in, ID proof and occupancy.`,
   alternates: { canonical: "/terms" },
   robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "/terms",
+    siteName: SITE_BRAND,
+    title: "Terms of Stay | Jageshwar Stays",
+    description: `Terms for booking and staying with ${SITE_BRAND} near Jageshwar Dham.`,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_BRAND} — terms of stay` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Terms of Stay | Jageshwar Stays",
+    description: `Terms for booking and staying with ${SITE_BRAND} near Jageshwar Dham.`,
+    images: ["/opengraph-image"],
+  },
 };
 
 const UPDATED = "8 December 2026";

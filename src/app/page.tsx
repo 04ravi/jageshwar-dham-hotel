@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     absolute: `Rooms & Stays near Jageshwar Temple, Almora | ${SITE_BRAND}`,
   },
   description:
-    "Book a heritage room or family cottage near Jageshwar Dham temple in Almora. Add Kathgodam or Pantnagar cabs, satvik Kumaoni meals and guided Vridh Jageshwar treks. Enquire directly with the retreat.",
+    "Book a heritage room or family cottage near Jageshwar Dham temple in Almora. Add Kathgodam or Pantnagar cabs, satvik Kumaoni meals and guided Vridh Jageshwar treks. Enquire directly with Jageshwar Stays.",
   alternates: {
     canonical: "/",
   },

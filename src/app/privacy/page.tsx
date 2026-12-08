@@ -11,6 +11,21 @@ export const metadata: Metadata = {
   description: `How ${SITE_BRAND} collects, uses, stores and deletes your personal data, including your rights under India's Digital Personal Data Protection Act, 2023.`,
   alternates: { canonical: "/privacy" },
   robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "/privacy",
+    siteName: SITE_BRAND,
+    title: "Privacy Policy | Jageshwar Stays",
+    description: `How ${SITE_BRAND} collects, uses and protects your personal data.`,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_BRAND} — privacy policy` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Privacy Policy | Jageshwar Stays",
+    description: `How ${SITE_BRAND} collects, uses and protects your personal data.`,
+    images: ["/opengraph-image"],
+  },
 };
 
 const UPDATED = "8 December 2026";

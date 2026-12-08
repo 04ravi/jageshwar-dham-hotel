@@ -11,6 +11,21 @@ export const metadata: Metadata = {
   description: `How to cancel a booking with ${SITE_BRAND} near Jageshwar Dham, the refund windows, no-show rules and how to reach reception.`,
   alternates: { canonical: "/cancellation" },
   robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: "/cancellation",
+    siteName: SITE_BRAND,
+    title: "Cancellation & Refund Policy | Jageshwar Stays",
+    description: `How to cancel a booking with ${SITE_BRAND} and how refunds are handled.`,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_BRAND} — cancellation and refund policy` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Cancellation & Refund Policy | Jageshwar Stays",
+    description: `How to cancel a booking with ${SITE_BRAND} and how refunds are handled.`,
+    images: ["/opengraph-image"],
+  },
 };
 
 const UPDATED = "8 December 2026";
