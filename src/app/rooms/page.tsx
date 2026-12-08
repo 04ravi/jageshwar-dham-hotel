@@ -4,34 +4,29 @@ import JsonLd from "@/components/JsonLd";
 import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
-import { breadcrumbSchema, faqSchema } from "@/lib/seo";
+import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { SITE_DOMAIN, absoluteUrl } from "@/lib/site";
 import { getSiteContent } from "@/lib/site-content";
 
+// TODO(owner): verify the 100–450 m / 100 m / 150 m distance claims on Google Maps.
 export const metadata: Metadata = {
   title: "Rooms & Suites near Jageshwar Temple, Almora",
   description:
     "Choose from pilgrim rooms, deodar forest deluxe rooms, heritage suites and family cottages 100–450 metres from the Jageshwar Dham temple complex. Direct booking at Jageshwar Stays with no online payment.",
-  keywords: [
-    "rooms near Jageshwar temple",
-    "hotels in Jageshwar Dham",
-    "Jageshwar Dham stay",
-    "Jageshwar Almora resort rooms",
-    "family cottage Jageshwar",
-    "budget stay Jageshwar Dham",
-  ],
   alternates: { canonical: "/rooms" },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "/rooms",
     title: "Rooms & Suites near Jageshwar Temple, Almora",
+    images: [SOCIAL_IMAGE],
     description:
       "Pilgrim rooms, forest-view deluxe rooms, heritage suites and family cottages a short walk from the 125 Shiva temples of Jageshwar Dham.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Rooms & Suites near Jageshwar Temple, Almora",
+    images: [SOCIAL_IMAGE.url],
     description: "Direct stays beside the sacred valley at Jageshwar Stays.",
   },
 };
@@ -115,7 +110,7 @@ export default async function RoomsPage() {
           </h1>
           <p className="text-sm leading-relaxed text-stone-600 sm:text-base">
             Stay a short walk from the 125 ancient Shiva temples of Jageshwar Dham. Jageshwar Stays
-            (Jageshwar Dham Retreat &amp; Resort) offers pilgrim rooms, forest-view deluxe rooms,
+            (Jageshwar Stays) offers pilgrim rooms, forest-view deluxe rooms,
             heritage suites and family cottages in the sacred Deodar valley of Almora, Uttarakhand.
           </p>
           <p className="text-sm leading-relaxed text-stone-600">
@@ -144,6 +139,7 @@ export default async function RoomsPage() {
                   alt={`${room.name} at Jageshwar Stays near Jageshwar Dham`}
                   width={640}
                   height={360}
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="h-48 w-full object-cover"
                 />
                 <div className="space-y-3 p-5">

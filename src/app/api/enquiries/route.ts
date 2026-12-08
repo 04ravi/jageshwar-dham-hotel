@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { createServerClient, isAuthorizedAdmin } from "@/lib/supabase/server";
 import { readJson, validateEnquiry, ValidationError } from "@/lib/validation";
+import { CAPTCHA_ERROR, clientIp, verifyCaptcha } from "@/lib/captcha";
 
 export async function POST(request: Request) {
   try {
     const body = await readJson(request);
+    if (!(await verifyCaptcha(body.turnstileToken, clientIp(request)))) {
+      return NextResponse.json({ error: CAPTCHA_ERROR }, { status: 400 });
+    }
     const payload = validateEnquiry(body);
     const { error } = await createServerClient()
       .from("enquiries")

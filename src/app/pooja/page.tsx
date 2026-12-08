@@ -4,7 +4,7 @@ import JsonLd from "@/components/JsonLd";
 import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
-import { breadcrumbSchema, faqSchema } from "@/lib/seo";
+import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { CONTACT, SITE_DOMAIN, telUrl, whatsappUrl } from "@/lib/site";
 import { POOJA_SERVICES, TRUST_POINTS } from "@/lib/content";
 
@@ -12,26 +12,20 @@ export const metadata: Metadata = {
   title: "Pooja Assistance at Jageshwar Dham — Rudrabhishek & Maha Mrityunjaya Jaap",
   description:
     "Plan Rudrabhishek, Maha Mrityunjaya Jaap and other rituals at Jageshwar Dham. Jageshwar Stays connects you with local pandits, samagri and timings — confirm details before you travel.",
-  keywords: [
-    "Rudrabhishek Jageshwar Dham",
-    "Maha Mrityunjaya Jaap Jageshwar",
-    "Jageshwar Dham pooja booking",
-    "pandit Jageshwar Dham",
-    "online pooja Jageshwar",
-    "Jageshwar temple rituals",
-  ],
   alternates: { canonical: "/pooja" },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "/pooja",
     title: "Pooja Assistance at Jageshwar Dham | Jageshwar Stays",
+    images: [SOCIAL_IMAGE],
     description:
       "Rudrabhishek, Maha Mrityunjaya Jaap and pooja coordination at Jageshwar Dham with local guidance.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Pooja Assistance at Jageshwar Dham | Jageshwar Stays",
+    images: [SOCIAL_IMAGE.url],
     description:
       "Rudrabhishek, Maha Mrityunjaya Jaap and pooja coordination at Jageshwar Dham with local guidance.",
   },

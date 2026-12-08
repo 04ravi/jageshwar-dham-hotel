@@ -29,6 +29,9 @@ const pages: Array<{
   { path: "/treks", changeFrequency: "monthly", priority: 0.7 },
   { path: "/pooja", changeFrequency: "monthly", priority: 0.8 },
   { path: "/faq", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
+  { path: "/cancellation", changeFrequency: "yearly", priority: 0.3 },
   {
     path: "/about",
     changeFrequency: "monthly",

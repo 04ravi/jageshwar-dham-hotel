@@ -3,7 +3,7 @@ import JsonLd from "@/components/JsonLd";
 import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
-import { breadcrumbSchema, faqSchema } from "@/lib/seo";
+import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { SITE_DOMAIN } from "@/lib/site";
 import { getSiteContent } from "@/lib/site-content";
 
@@ -11,25 +11,20 @@ export const metadata: Metadata = {
   title: "Kathgodam to Jageshwar Cab & Pantnagar Airport Taxi",
   description:
     "Pre-book a mountain cab from Kathgodam railway station (120 km / ~4 hrs), Pantnagar airport (150 km / ~5 hrs), Almora or Kasar Devi to Jageshwar Dham. Sedan and SUV transfers with local drivers.",
-  keywords: [
-    "Kathgodam to Jageshwar cab",
-    "Pantnagar airport to Jageshwar taxi",
-    "Jageshwar Dham taxi service",
-    "Almora to Jageshwar cab",
-    "Kumaon hill station taxi",
-  ],
   alternates: { canonical: "/taxi" },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "/taxi",
     title: "Kathgodam to Jageshwar Cab & Pantnagar Airport Taxi",
+    images: [SOCIAL_IMAGE],
     description:
       "Reliable sedan and SUV transfers from the nearest railhead and airport to Jageshwar Dham, arranged directly with your stay.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Kathgodam to Jageshwar Cab & Pantnagar Airport Taxi",
+    images: [SOCIAL_IMAGE.url],
     description: "Hill cab transfers to Jageshwar Dham arranged by Jageshwar Stays.",
   },
 };

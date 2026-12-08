@@ -74,7 +74,7 @@ Surrounded by towering Himalayan Deodar cedar forests and situated just 2 minute
 - New `/pooja` page for Rudrabhishek / Maha Mrityunjaya Jaap / online pooja / local pandit coordination (independent local assistance, not the official temple website).
 - New `/faq` page with travel, booking, food, cab and temple-planning answers plus FAQ schema.
 - About page expanded with temple facts, nearby places (Dandeshwar, Chitai Golu Devta, Kasar Devi, Vridh Jageshwar) and review links.
-- Tripadvisor/Google review links are configurable via env (`NEXT_PUBLIC_TRIPADVISOR_URL`, `NEXT_PUBLIC_GOOGLE_REVIEW_URL`).
+- Tripadvisor/Google review links are configurable via env (`NEXT_PUBLIC_TRIPADVISOR_URL`, `NEXT_PUBLIC_GOOGLE_BUSINESS_URL`). Leave blank to hide the link.
 
 ### 9. Multi-Channel Notifications (Guest Gmail & Owner WhatsApp)
 - **Guest Notification:** 1-click **"✉️ Send to Guest Gmail"** button that pre-populates the booking confirmation and folio details directly into Gmail or the mail client.

@@ -71,12 +71,6 @@ export default function PublicNav() {
               <circle cx="17.2" cy="6.8" r="0.9" fill="currentColor" stroke="none" />
             </svg>
           </a>
-          <Link
-            href="/admin/login"
-            className="hidden rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-emerald-100 transition hover:border-amber-300/60 hover:text-amber-300 sm:inline-block"
-          >
-            Staff Login
-          </Link>
           <ThemeToggle />
           <a
             href={telUrl()}

@@ -4,7 +4,7 @@ import JsonLd from "@/components/JsonLd";
 import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
-import { breadcrumbSchema, faqSchema } from "@/lib/seo";
+import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { SITE_DOMAIN } from "@/lib/site";
 import { getSiteContent } from "@/lib/site-content";
 
@@ -12,25 +12,20 @@ export const metadata: Metadata = {
   title: "Satvik & Kumaoni Food near Jageshwar Dham Temple",
   description:
     "Pre-book pure satvik pilgrim meals without onion and garlic, traditional Kumaoni thalis, madua roti, bhatt ki churkani and pahadi chai at Jageshwar Stays, beside the Jageshwar Dham temple complex.",
-  keywords: [
-    "satvik food Jageshwar Dham",
-    "Kumaoni thali Jageshwar",
-    "vegetarian food near Jageshwar temple",
-    "no onion no garlic meal Jageshwar",
-    "pahadi food Almora",
-  ],
   alternates: { canonical: "/food" },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "/food",
     title: "Satvik & Kumaoni Food near Jageshwar Dham Temple",
+    images: [SOCIAL_IMAGE],
     description:
       "Pure satvik pilgrim meals and traditional Kumaoni dishes prepared with local ingredients and pre-booked with your stay.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Satvik & Kumaoni Food near Jageshwar Dham Temple",
+    images: [SOCIAL_IMAGE.url],
     description: "Home-style Kumaoni and satvik pilgrim meals at Jageshwar Stays.",
   },
 };
@@ -107,6 +102,7 @@ export default async function FoodPage() {
                   alt={`${item.name} served at Jageshwar Stays`}
                   width={600}
                   height={360}
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="h-44 w-full object-cover"
                 />
                 <div className="space-y-2 p-5">

@@ -1,23 +1,11 @@
 import type { Metadata } from "next";
 import { CONTACT, SITE_BRAND, SITE_URL, absoluteUrl } from "@/lib/site";
+import { SOCIAL_IMAGE } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "About Jageshwar Dham — Temple History, Photos, Museum & Travel Guide",
+  title: "About Jageshwar Dham — Temple Guide",
   description:
     "Explore Jageshwar Dham, Almora: the history of 125 ancient Shiva temples, real photographs, the ASI archaeological museum, darshan and aarti timings, pooja assistance, the Vridh Jageshwar trek, and how to reach from Kathgodam, Pantnagar, Delhi and Almora.",
-  keywords: [
-    "Jageshwar Dham temple history",
-    "Jageshwar Dham aarti timings",
-    "Jageshwar temple travel guide",
-    "Jageshwar archaeological museum",
-    "Jageshwar museum timings",
-    "Jageshwar temple photos",
-    "how to reach Jageshwar Dham",
-    "Vridh Jageshwar trek",
-    "Jageshwar 125 temples",
-    "Jata Ganga Jageshwar",
-    "Jageshwar Dham Almora tourism",
-  ],
   alternates: {
     canonical: "/about",
   },
@@ -26,13 +14,15 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: "/about",
     siteName: SITE_BRAND,
-    title: "About Jageshwar Dham — Temple History, Photos, Museum & Travel Guide",
+    title: "About Jageshwar Dham — Temple Guide",
+    images: [SOCIAL_IMAGE],
     description:
       "Temple history, real photographs, the ASI museum, darshan timings, trekking trails and complete travel logistics for Jageshwar Dham in Almora, Uttarakhand.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "About Jageshwar Dham — Temple History, Photos, Museum & Travel Guide",
+    title: "About Jageshwar Dham — Temple Guide",
+    images: [SOCIAL_IMAGE.url],
     description:
       "Temple history, real photographs, the ASI museum, darshan timings, trekking trails and complete travel logistics for Jageshwar Dham in Almora, Uttarakhand.",
   },

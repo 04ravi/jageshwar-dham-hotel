@@ -1,6 +1,13 @@
 /** Small, dependency-free input validation helpers for public API routes. */
 
-export class ValidationError extends Error {}
+import { BOOKING_LIMITS } from "./site";
+
+export class ValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ValidationError";
+  }
+}
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -36,6 +43,13 @@ export function isEmail(value: string): boolean {
 export function isPhone(value: string): boolean {
   const digits = value.replace(/[^\d]/g, "");
   return digits.length >= 10 && digits.length <= 15;
+}
+
+/** Indian mobile numbers: optional +91/0 prefix followed by a 10-digit number starting 6–9. */
+export function isIndianPhone(value: string): boolean {
+  const digits = value.replace(/[^\d]/g, "");
+  const local = digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits;
+  return /^[6-9]\d{9}$/.test(local);
 }
 
 export function isDate(value: unknown): value is string {
@@ -241,10 +255,13 @@ export function validateBooking(body: Record<string, unknown>) {
   rejectHoneypot(body.website);
   const guestName = cleanText(body.guestName, 100, "Guest name");
   const guestPhone = cleanText(body.guestPhone, 30, "Phone");
-  if (!isPhone(guestPhone)) throw new ValidationError("Enter a valid phone number.");
+  if (!isIndianPhone(guestPhone)) {
+    throw new ValidationError("Enter a valid 10-digit Indian mobile number.");
+  }
 
-  const guestEmail = cleanText(body.guestEmail, 150, "Email");
-  if (!isEmail(guestEmail)) throw new ValidationError("Enter a valid email address.");
+  // Email is optional, but must be valid when supplied.
+  const guestEmail = cleanText(body.guestEmail, 150, "Email", false);
+  if (guestEmail && !isEmail(guestEmail)) throw new ValidationError("Enter a valid email address.");
 
   const checkIn = body.checkIn;
   const checkOut = body.checkOut;
@@ -268,11 +285,13 @@ export function validateBooking(body: Record<string, unknown>) {
   const adults = body.adults;
   const children = body.children;
   if (
-    !Number.isInteger(nights) || (nights as number) < 1 || (nights as number) > 60 ||
-    !Number.isInteger(adults) || (adults as number) < 1 || (adults as number) > 20 ||
-    !Number.isInteger(children) || (children as number) < 0 || (children as number) > 20
+    !Number.isInteger(nights) || (nights as number) < 1 || (nights as number) > BOOKING_LIMITS.maxNights ||
+    !Number.isInteger(adults) || (adults as number) < 1 || (adults as number) > BOOKING_LIMITS.maxAdults ||
+    !Number.isInteger(children) || (children as number) < 0 || (children as number) > BOOKING_LIMITS.maxChildren
   ) {
-    throw new ValidationError("Invalid stay details.");
+    throw new ValidationError(
+      `Stay details are invalid. Bookings are limited to ${BOOKING_LIMITS.maxNights} nights.`,
+    );
   }
   if (nights !== nightsFromDates) {
     throw new ValidationError("Stay dates and number of nights do not match.");
@@ -350,8 +369,8 @@ export function validateBooking(body: Record<string, unknown>) {
     checkIn,
     checkOut,
     nights: stayNights,
-    adults,
-    children,
+    adults: adults as number,
+    children: children as number,
     room,
     taxi,
     foodItems,

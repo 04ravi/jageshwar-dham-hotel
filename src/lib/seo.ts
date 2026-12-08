@@ -2,6 +2,14 @@ import { SITE_URL, absoluteUrl } from "./site";
 
 type Faq = { question: string; answer: string };
 
+/** Shared social card served by src/app/opengraph-image.tsx. */
+export const SOCIAL_IMAGE = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "Jageshwar Stays — rooms, cabs and satvik food near Jageshwar Dham, Almora",
+} as const;
+
 export function breadcrumbSchema(path: string, name: string) {
   return {
     "@context": "https://schema.org",

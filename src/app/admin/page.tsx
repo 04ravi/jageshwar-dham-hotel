@@ -605,7 +605,7 @@ export default function AdminDashboard() {
           <span className="text-2xl">🌲</span>
           <div>
             <h1 className="font-serif text-lg sm:text-xl font-bold tracking-tight">
-              Jageshwar Dham Retreat PMS
+              Jageshwar Stays PMS
             </h1>
             <span className="text-[10px] text-emerald-300 block">
               Front Desk & Property Management System
@@ -1682,7 +1682,7 @@ export default function AdminDashboard() {
                 <div className="pt-2">
                   <a
                     href={`https://wa.me/${CONTACT.whatsAppDigits}?text=${encodeURIComponent(
-                      `🔔 *TEST ALERT - Jageshwar Dham Retreat*\n\nThis is a test notification to verify that WhatsApp alerts are working properly for +91 7351748836.\n\nSample Booking Ref: JAG-2026-TEST\nStatus: System Operational`
+                      `🔔 *TEST ALERT - Jageshwar Stays*\n\nThis is a test notification to verify that WhatsApp alerts are working properly for +91 7351748836.\n\nSample Booking Ref: JAG-2026-TEST\nStatus: System Operational`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1705,7 +1705,7 @@ export default function AdminDashboard() {
                 <div className="pt-2">
                   <a
                     href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(CONTACT.email)}&su=${encodeURIComponent('🔔 TEST NOTIFICATION: Jageshwar Dham Booking System')}&body=${encodeURIComponent(
-                      `Namaste Gokul Ji,\n\nThis is a verification test email confirming that booking notifications can be received at jageshwarstays@gmail.com.\n\nSystem: Jageshwar Dham Retreat PMS\nOwner Phone: +91 7351748836\nStatus: Ready`
+                      `Namaste Gokul Ji,\n\nThis is a verification test email confirming that booking notifications can be received at jageshwarstays@gmail.com.\n\nSystem: Jageshwar Stays PMS\nOwner Phone: +91 7351748836\nStatus: Ready`
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"

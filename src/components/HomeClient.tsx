@@ -1,16 +1,27 @@
 'use client';
 
-import { useState, useMemo, type ReactNode } from 'react';
+import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useHotel } from '@/context/HotelContext';
 import { Room, TaxiRoute } from '@/data/mockData';
-import { CONTACT, REVIEW_LINKS, SITE_BRAND, SITE_DOMAIN, telUrl, whatsappUrl } from '@/lib/site';
+import {
+  BOOKING_LIMITS,
+  CONTACT,
+  SITE_BRAND,
+  SITE_DOMAIN,
+  configuredReviewLinks,
+  telUrl,
+  whatsappUrl,
+} from '@/lib/site';
+import { isRoomBlocked, type UnavailableRange } from '@/lib/availability-core';
 import BookingSummaryModal from '@/components/BookingSummaryModal';
+import BookingLookupModal from '@/components/BookingLookupModal';
 import EnquiryModal from '@/components/EnquiryModal';
 import GuestFeedback from '@/components/GuestFeedback';
 import ThemeToggle from '@/components/ThemeToggle';
 import OmLoader from '@/components/OmLoader';
+import TurnstileWidget from '@/components/TurnstileWidget';
 import Reveal from '@/components/Reveal';
 
 export default function HomeClient({
@@ -55,12 +66,32 @@ export default function HomeClient({
   const [guestPhone, setGuestPhone] = useState('');
   const [acceptedRefundPolicy, setAcceptedRefundPolicy] = useState(false);
   const [specialRequests, setSpecialRequests] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
+  const [website, setWebsite] = useState('');
 
   // Modals
   const [isCheckoutDrawerOpen, setIsCheckoutDrawerOpen] = useState(false);
   const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
+  const [isLookupOpen, setIsLookupOpen] = useState(false);
   const [confirmedBookingId, setConfirmedBookingId] = useState<string | null>(null);
   const [isSubmittingBooking, setIsSubmittingBooking] = useState(false);
+  const [unavailableRanges, setUnavailableRanges] = useState<UnavailableRange[]>([]);
+
+  // Load privacy-safe blocked date ranges so room labels reflect the chosen dates.
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/availability', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { unavailable?: UnavailableRange[] } | null) => {
+        if (!cancelled && Array.isArray(data?.unavailable)) {
+          setUnavailableRanges(data.unavailable);
+        }
+      })
+      .catch(() => null);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Nights calculation
   const nights = useMemo(() => {
@@ -114,8 +145,15 @@ export default function HomeClient({
   const subtotal = roomTotal + taxiTotal + foodTotal + trekTotal;
   const estimatedTotal = subtotal;
 
-  // Capacity validation
-  const isCapacityExceeded = selectedRoom ? adults > selectedRoom.capacityAdults : false;
+  // Capacity validation: both adults and children count against the room limits.
+  const isCapacityExceeded = selectedRoom
+    ? adults > selectedRoom.capacityAdults || children > selectedRoom.capacityChildren
+    : false;
+
+  const roomIsBlocked = (roomId: string) =>
+    isRoomBlocked(roomId, checkIn, checkOut, unavailableRanges);
+
+  const reviewLinks = configuredReviewLinks();
 
   // Validate and record the booking request. No online payment is collected.
   const handleSubmitBooking = async () => {
@@ -128,23 +166,46 @@ export default function HomeClient({
       return;
     }
     if (!guestName.trim()) {
-      alert('Please enter primary guest name.');
+      alert('Please enter the primary guest name.');
       return;
     }
     if (!guestPhone.trim()) {
       alert('Please enter your WhatsApp contact number.');
       return;
     }
-    if (!guestEmail.trim()) {
-      alert('Please enter your email for booking confirmation.');
+    if (!/^[6-9]\d{9}$/.test(guestPhone.replace(/[^\d]/g, '').replace(/^91/, ''))) {
+      alert('Enter a valid 10-digit Indian mobile number.');
+      return;
+    }
+    if (guestEmail.trim() && !/^[^\s@<>()]+@[^\s@<>]+\.[a-z]{2,}$/i.test(guestEmail.trim())) {
+      alert('Please enter a valid email address, or leave it blank.');
       return;
     }
     if (!acceptedRefundPolicy) {
-      alert('Please agree to the hotel guidelines and cancellation policy.');
+      alert('Please agree to the Privacy Policy, Terms and cancellation policy.');
+      return;
+    }
+    if (checkOut <= checkIn) {
+      alert('Check-out must be after check-in.');
+      return;
+    }
+    const todayIso = new Date().toISOString().slice(0, 10);
+    if (checkIn < todayIso) {
+      alert('Check-in date cannot be in the past.');
+      return;
+    }
+    if (nights > BOOKING_LIMITS.maxNights) {
+      alert(`Online bookings are limited to ${BOOKING_LIMITS.maxNights} nights. Please call reception for a longer stay.`);
+      return;
+    }
+    if (roomIsBlocked(selectedRoom.id)) {
+      alert('That room is already taken for the selected dates. Please choose different dates or another room.');
       return;
     }
     if (isCapacityExceeded) {
-      alert(`This room accommodates up to ${selectedRoom.capacityAdults} adults. Please adjust guest count or book a family cottage.`);
+      alert(
+        `"${selectedRoom.name}" accommodates up to ${selectedRoom.capacityAdults} adults and ${selectedRoom.capacityChildren} ${selectedRoom.capacityChildren === 1 ? 'child' : 'children'}. Please adjust guests or choose a larger room.`,
+      );
       return;
     }
 
@@ -188,10 +249,16 @@ export default function HomeClient({
         bookingStatus: 'CONFIRMED',
         acceptedRefundPolicy,
         specialRequests,
+        turnstileToken: captchaToken,
+        website,
       });
 
       setIsCheckoutDrawerOpen(false);
       setConfirmedBookingId(newBooking.id);
+      setUnavailableRanges((previous) => [
+        ...previous,
+        { roomId: selectedRoom.id, checkIn, checkOut },
+      ]);
     } catch (error) {
       alert(error instanceof Error ? error.message : 'We could not record your booking. Please try again or contact reception.');
     } finally {
@@ -216,42 +283,31 @@ export default function HomeClient({
     setIsCheckoutDrawerOpen(true);
   };
 
-  // Status badge renderer for rooms (Requirement 10)
-  const renderRoomStatusBadge = (status: Room['status']) => {
-    switch (status) {
-      case 'Available':
-      case 'Vacant':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-            <span>Available Now</span>
-          </span>
-        );
-      case 'On Cleaning':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300">
-            <span>🧹</span>
-            <span>On Cleaning (Ready by 12 PM)</span>
-          </span>
-        );
-      case 'Engaged':
-      case 'Booked':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-800 border border-stone-300">
-            <span>🔒</span>
-            <span>Engaged / Occupied</span>
-          </span>
-        );
-      case 'Maintenance':
-        return (
-          <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-100 text-red-900 border border-red-300">
-            <span>🛠️</span>
-            <span>Under Maintenance</span>
-          </span>
-        );
-      default:
-        return null;
+  // Guest-friendly availability label. Guests never see internal words like
+  // "Engaged", "Occupied" or "On Cleaning".
+  const renderRoomStatusBadge = (room: Room) => {
+    if (room.status === 'Maintenance') {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-red-300 bg-red-100 px-2.5 py-0.5 text-[11px] font-bold text-red-900">
+          <span aria-hidden="true">🛠️</span>
+          <span>Temporarily unavailable</span>
+        </span>
+      );
     }
+    if (roomIsBlocked(room.id)) {
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-stone-300 bg-stone-200 px-2.5 py-0.5 text-[11px] font-bold text-stone-800">
+          <span aria-hidden="true">🔒</span>
+          <span>Not available for selected dates</span>
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-900">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+        <span>Available for selected dates</span>
+      </span>
+    );
   };
 
   return (
@@ -298,14 +354,14 @@ export default function HomeClient({
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3 group">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0B2B20] to-[#184E38] text-white flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition">
-              🌲
+              <span aria-hidden="true">🌲</span>
             </div>
             <div>
               <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-[#0B2B20] block">
                 {SITE_BRAND}
               </span>
               <span className="text-[10px] sm:text-[11px] uppercase tracking-widest text-stone-500 font-semibold block">
-                Jageshwar Dham Retreat • Cabs • Satvik Food • Treks
+                Jageshwar Stays • Cabs • Satvik Food • Treks
               </span>
             </div>
           </Link>
@@ -318,7 +374,7 @@ export default function HomeClient({
                 activeTab === 'rooms' ? 'bg-[#0B2B20] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              🛏️ Rooms & Suites
+              <span aria-hidden="true">🛏️</span> Rooms &amp; Suites
             </button>
             <button
               onClick={() => setActiveTab('taxi')}
@@ -326,7 +382,7 @@ export default function HomeClient({
                 activeTab === 'taxi' ? 'bg-[#0B2B20] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              🚖 Taxi
+              <span aria-hidden="true">🚖</span> Taxi
             </button>
             <button
               onClick={() => setActiveTab('food')}
@@ -334,7 +390,7 @@ export default function HomeClient({
                 activeTab === 'food' ? 'bg-[#0B2B20] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              🍲 Food
+              <span aria-hidden="true">🍲</span> Food
             </button>
             <button
               onClick={() => setActiveTab('treks')}
@@ -342,13 +398,13 @@ export default function HomeClient({
                 activeTab === 'treks' ? 'bg-[#0B2B20] text-white shadow-xs' : 'text-stone-600 hover:text-stone-900'
               }`}
             >
-              🥾 Treks
+              <span aria-hidden="true">🥾</span> Treks
             </button>
             <a href="#reviews" className="px-4 py-1.5 rounded-full text-xs font-semibold text-stone-600 hover:text-[#0B2B20] transition">
-              ⭐ Reviews
+              <span aria-hidden="true">⭐</span> Reviews
             </a>
             <Link href="/pooja" className="px-4 py-1.5 rounded-full text-xs font-semibold text-stone-600 hover:text-[#0B2B20] transition">
-              🕉️ Pooja
+              <span aria-hidden="true">🕉️</span> Pooja
             </Link>
             <Link href="/about" className="px-4 py-1.5 rounded-full text-xs font-semibold text-stone-600 hover:text-[#0B2B20] transition">
               Travel Guide
@@ -357,18 +413,19 @@ export default function HomeClient({
 
           {/* Cart / Booking Summary Quick Action */}
           <div className="flex items-center gap-2">
-            <Link
-              href="/admin/login"
+            <button
+              type="button"
+              onClick={() => setIsLookupOpen(true)}
               className="hidden rounded-lg border border-[#EAE5DE] px-3 py-1.5 text-xs font-semibold text-stone-600 transition hover:border-[#C59B27] hover:text-[#0B2B20] sm:inline-block dark:text-stone-300"
             >
-              Staff Login
-            </Link>
+              Find my booking
+            </button>
             <ThemeToggle />
             <button
               onClick={() => setIsCheckoutDrawerOpen(true)}
               className="relative bg-[#0B2B20] hover:bg-[#164E3D] text-white text-xs font-bold px-4 py-2 rounded-xl shadow-xs transition flex items-center gap-2"
             >
-              <span>🛎️ My Booking</span>
+              <span><span aria-hidden="true">🛎️</span> My Booking</span>
               {selectedRoom && estimatedTotal > 0 && (
                 <span className="bg-[#C59B27] text-stone-950 font-black px-2 py-0.5 rounded-md text-[11px]">
                   ₹{estimatedTotal.toLocaleString('en-IN')}
@@ -380,11 +437,12 @@ export default function HomeClient({
       </header>
 
       {/* 3. HERO BANNER & SEARCH BAR */}
+      {/* TODO(owner): verify the "2 minutes from temple" walking claim on Google Maps. */}
       <section id="booking" className="relative overflow-hidden bg-gradient-to-br from-[#0B2B20] via-[#144837] to-[#1c5744] text-white px-4 sm:px-8 py-16 sm:py-20 scroll-mt-24">
         <div className="max-w-6xl mx-auto space-y-6 text-center">
           
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-wider">
-            <span>🕉️ 8th Jyotirlinga Heritage Valley</span>
+            <span aria-hidden="true">🕉️</span> Sacred Heritage Valley · Linked to the Nagesh Jyotirlinga tradition
             <span>•</span>
             <span>Just 2 Minutes from Temple Shrines</span>
           </div>
@@ -401,7 +459,12 @@ export default function HomeClient({
             href="#reviews"
             className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 px-4 py-1.5 text-xs font-bold text-white transition"
           >
-            <span className="text-amber-300 tracking-wider">★★★★★</span>
+            {reviewAverage && (
+              <span className="text-amber-300 tracking-wider">
+                <span aria-hidden="true">★★★★★</span>
+                <span className="sr-only">Five star rating</span>
+              </span>
+            )}
             <span>
               {reviewAverage
                 ? `${reviewAverage} guest rating`
@@ -426,7 +489,15 @@ export default function HomeClient({
                   type="date"
                   min={toIso(new Date())}
                   value={checkIn}
-                  onChange={(e) => setCheckIn(e.target.value)}
+                  onChange={(e) => {
+                    const value = e.target.value;
+                    setCheckIn(value);
+                    if (value && checkOut <= value) {
+                      const next = new Date(`${value}T00:00:00`);
+                      next.setDate(next.getDate() + 1);
+                      setCheckOut(toIso(next));
+                    }
+                  }}
                   className="w-full p-2.5 rounded-xl border border-stone-300 text-xs font-bold bg-[#FAF8F5] focus:outline-emerald-800"
                 />
               </div>
@@ -483,6 +554,16 @@ export default function HomeClient({
                   )}
                 </button>
               </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500">
+              <span>No online payment · Reception confirms by phone/WhatsApp</span>
+              <button
+                type="button"
+                onClick={() => setIsLookupOpen(true)}
+                className="font-semibold text-emerald-800 underline underline-offset-2 hover:text-emerald-950"
+              >
+                Already booked? Find my booking →
+              </button>
             </div>
           </div>
         </div>
@@ -656,7 +737,8 @@ export default function HomeClient({
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredRooms.map((room) => {
                 const isSelected = selectedRoom?.id === room.id;
-                const isAvailable = room.status === 'Available' || room.status === 'Vacant';
+                const isUnavailable = room.status === 'Maintenance' || roomIsBlocked(room.id);
+                const isAvailable = !isUnavailable;
 
                 return (
                   <article
@@ -672,7 +754,7 @@ export default function HomeClient({
                       <div className="relative h-56 w-full overflow-hidden bg-stone-100">
                         <Image
                           src={room.image}
-                          alt={`${room.name} — ${room.view} at Jageshwar Dham Retreat`}
+                          alt={`${room.name} — ${room.view} at Jageshwar Stays`}
                           fill
                           sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                           className="object-cover transition duration-500 hover:scale-105"
@@ -680,7 +762,7 @@ export default function HomeClient({
                         
                         {/* Live Status Badge (Requirement 10) */}
                         <div className="absolute top-3 left-3">
-                          {renderRoomStatusBadge(room.status)}
+                          {renderRoomStatusBadge(room)}
                         </div>
 
                         {/* Distance from Temple Pin */}
@@ -706,7 +788,8 @@ export default function HomeClient({
                             <h3 className="font-serif text-lg font-bold text-[#0B2B20]">{room.name}</h3>
                           </div>
                           <span className="text-[11px] text-stone-500">
-                            👥 Up to {room.capacityAdults} Adults
+                            👥 {room.capacityAdults} adults
+                            {room.capacityChildren > 0 ? ` · ${room.capacityChildren} children` : ''}
                           </span>
                         </div>
 
@@ -742,7 +825,9 @@ export default function HomeClient({
                     <div className="p-5 pt-0">
                       <button
                         type="button"
+                        disabled={isUnavailable && !isSelected}
                         onClick={() => {
+                          if (isUnavailable) return;
                           setSelectedRoomId(room.id);
                           setIsCheckoutDrawerOpen(true);
                         }}
@@ -751,7 +836,7 @@ export default function HomeClient({
                             ? 'bg-emerald-700 text-white shadow-xs'
                             : isAvailable
                             ? 'bg-[#0B2B20] hover:bg-[#164E3D] text-white shadow-xs'
-                            : 'bg-stone-200 text-stone-700 hover:bg-stone-300'
+                            : 'cursor-not-allowed bg-stone-200 text-stone-600'
                         }`}
                       >
                         {isSelected ? (
@@ -762,12 +847,10 @@ export default function HomeClient({
                         ) : isAvailable ? (
                           <>
                             <span>Reserve This Room</span>
-                            <span>→</span>
+                            <span aria-hidden="true">→</span>
                           </>
                         ) : (
-                          <>
-                            <span>{room.status === 'On Cleaning' ? '🧹 Clean in Progress - Reserve' : 'View / Pre-Book Dates'}</span>
-                          </>
+                          <span>Not available for selected dates</span>
                         )}
                       </button>
                     </div>
@@ -907,7 +990,7 @@ export default function HomeClient({
                       <div className="relative h-44 w-full overflow-hidden bg-stone-100">
                         <Image
                           src={item.image}
-                          alt={`${item.name} — ${item.category} served at Jageshwar Dham Retreat`}
+                          alt={`${item.name} — ${item.category} served at Jageshwar Stays`}
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
                           className="object-cover"
@@ -1068,7 +1151,7 @@ export default function HomeClient({
               <div className="flex justify-between items-center border-b border-stone-200 pb-4">
                 <div>
                   <h3 className="font-serif text-xl font-bold text-[#0B2B20]">Your Booking & Services Folio</h3>
-                  <p className="text-xs text-stone-500">Jageshwar Dham Retreat • Direct Guest Checkout</p>
+                  <p className="text-xs text-stone-500">Jageshwar Stays • Direct Guest Checkout</p>
                 </div>
                 <button
                   onClick={() => setIsCheckoutDrawerOpen(false)}
@@ -1100,6 +1183,13 @@ export default function HomeClient({
                   </div>
                 ) : (
                   <p className="text-red-600 font-bold">Please select a room from the Rooms tab.</p>
+                )}
+
+                {selectedRoom && roomIsBlocked(selectedRoom.id) && (
+                  <p className="rounded-lg border border-red-300 bg-red-50 p-2 text-[11px] font-bold text-red-800">
+                    This room is not available for {checkIn} → {checkOut}. Please change your dates or
+                    choose another room.
+                  </p>
                 )}
 
                 {/* Selected Taxi */}
@@ -1146,14 +1236,26 @@ export default function HomeClient({
 
               {/* GUEST DETAILS & CHECK-IN ID INSTRUCTION (Requirements 5 & 9) */}
               <div className="mt-5 space-y-3.5 text-xs">
+                {/* Honeypot: hidden from humans, catches basic bots. */}
+                <input
+                  type="text"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  aria-hidden="true"
+                  className="absolute -left-[9999px] h-0 w-0 opacity-0"
+                />
                 <span className="font-bold text-stone-900 block text-xs uppercase tracking-wider">
-                  Guest Information & Verification
+                  Guest Information &amp; Verification
                 </span>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-stone-700 mb-1">Full Name *</label>
+                    <label htmlFor="booking-name" className="block font-bold text-stone-700 mb-1">Full Name *</label>
                     <input
+                      id="booking-name"
                       type="text"
                       required
                       value={guestName}
@@ -1164,10 +1266,12 @@ export default function HomeClient({
                   </div>
 
                   <div>
-                    <label className="block font-bold text-stone-700 mb-1">WhatsApp Mobile *</label>
+                    <label htmlFor="booking-phone" className="block font-bold text-stone-700 mb-1">WhatsApp Mobile *</label>
                     <input
+                      id="booking-phone"
                       type="tel"
                       required
+                      inputMode="tel"
                       value={guestPhone}
                       onChange={(e) => setGuestPhone(e.target.value)}
                       placeholder="+91 98765 43210"
@@ -1177,10 +1281,10 @@ export default function HomeClient({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Gmail / Email for Booking Confirmation *</label>
+                  <label htmlFor="booking-email" className="block font-bold text-stone-700 mb-1">Email for confirmation (optional)</label>
                   <input
+                    id="booking-email"
                     type="email"
-                    required
                     value={guestEmail}
                     onChange={(e) => setGuestEmail(e.target.value)}
                     placeholder="yourname@gmail.com"
@@ -1197,8 +1301,9 @@ export default function HomeClient({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Special Stay Requests (Optional)</label>
+                  <label htmlFor="booking-requests" className="block font-bold text-stone-700 mb-1">Special Stay Requests (Optional)</label>
                   <input
+                    id="booking-requests"
                     type="text"
                     value={specialRequests}
                     onChange={(e) => setSpecialRequests(e.target.value)}
@@ -1207,16 +1312,29 @@ export default function HomeClient({
                   />
                 </div>
 
-                {/* Refund & Satvik Agreement */}
+                {/* Consent: must link to the policies it references. */}
                 <label className="flex items-start gap-2 pt-1 cursor-pointer">
                   <input
                     type="checkbox"
+                    required
                     checked={acceptedRefundPolicy}
                     onChange={(e) => setAcceptedRefundPolicy(e.target.checked)}
                     className="mt-0.5 rounded text-emerald-800 focus:ring-emerald-800"
                   />
                   <span className="text-[11px] text-stone-600 leading-tight">
-                    I accept the hotel guidelines (pure satvik premises) and cancellation policy (100% refund up to 48 hrs before check-in).
+                    I agree to the{' '}
+                    <Link href="/privacy" target="_blank" className="font-bold text-emerald-800 underline">
+                      Privacy Policy
+                    </Link>
+                    ,{' '}
+                    <Link href="/terms" target="_blank" className="font-bold text-emerald-800 underline">
+                      Terms of Stay
+                    </Link>{' '}
+                    and{' '}
+                    <Link href="/cancellation" target="_blank" className="font-bold text-emerald-800 underline">
+                      Cancellation Policy
+                    </Link>
+                    . I understand the premises is purely vegetarian.
                   </span>
                 </label>
               </div>
@@ -1256,6 +1374,8 @@ export default function HomeClient({
                 </p>
               </div>
 
+              <TurnstileWidget onToken={setCaptchaToken} className="flex justify-center" />
+
               <button
                 type="button"
                 onClick={handleSubmitBooking}
@@ -1292,10 +1412,12 @@ export default function HomeClient({
         />
       )}
 
+      {isLookupOpen && <BookingLookupModal onClose={() => setIsLookupOpen(false)} />}
+
       {/* 11. FLOATING DIRECT WHATSAPP BUTTON */}
       <div className="fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2">
         <a
-          href={whatsappUrl("Namaste Jageshwar Dham Retreat! I have an inquiry regarding rooms and taxi pickup.")}
+          href={whatsappUrl("Namaste Jageshwar Stays! I have an inquiry regarding rooms and taxi pickup.")}
           target="_blank"
           rel="noopener noreferrer"
           className="group flex items-center gap-2 bg-[#25D366] hover:bg-[#20ba59] text-white px-4 py-3 rounded-full shadow-2xl transition hover:scale-105"
@@ -1321,6 +1443,10 @@ export default function HomeClient({
               Shiva shrines beneath giant Deodar cedars, with the Jata Ganga stream running past.
               Read the history, see real photographs and plan a visit to the ASI museum before you
               arrive.
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-stone-600 sm:text-sm">
+              About 125 temples stand across the valley; the Archaeological Survey of India numbers
+              151 protected monuments in and around the complex.
             </p>
 
             <div className="mt-6 grid grid-cols-3 gap-3">
@@ -1411,7 +1537,7 @@ export default function HomeClient({
           <div className="space-y-2">
             <span className="font-serif text-lg font-bold text-white block">{SITE_BRAND}</span>
             <p className="text-stone-400 leading-relaxed">
-              Jageshwar Dham Retreat &amp; Resort · {CONTACT.address.streetAddress}, {CONTACT.address.addressLocality}, {CONTACT.address.addressRegion} {CONTACT.address.postalCode}.
+              Jageshwar Stays · {CONTACT.address.streetAddress}, {CONTACT.address.addressLocality}, {CONTACT.address.addressRegion} {CONTACT.address.postalCode}.
             </p>
             <p className="text-stone-400">Phone: {CONTACT.phone}</p>
             <p className="text-stone-400">WhatsApp: {CONTACT.phone}</p>
@@ -1438,10 +1564,15 @@ export default function HomeClient({
               <li><Link href="/faq" className="hover:text-amber-300">Frequently Asked Questions</Link></li>
               <li><Link href="/about" className="hover:text-amber-300">How to Reach Jageshwar</Link></li>
             </ul>
-            <div className="flex gap-3 pt-2">
-              <a href={REVIEW_LINKS.tripadvisor} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:underline">Tripadvisor</a>
-              <a href={REVIEW_LINKS.google} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:underline">Google</a>
-            </div>
+            {reviewLinks.length > 0 && (
+              <div className="flex gap-3 pt-2">
+                {reviewLinks.map((link) => (
+                  <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:underline">
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="space-y-2">
@@ -1481,9 +1612,14 @@ export default function HomeClient({
               {CONTACT.instagramHandle}
             </a>
           </p>
-          <p className="mt-2">
-            <Link href="/admin/login" className="text-emerald-300 hover:text-amber-300 hover:underline">Staff &amp; Admin Login →</Link>
-          </p>
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <Link href="/privacy" className="text-emerald-300 hover:text-amber-300 hover:underline">Privacy Policy</Link>
+            <Link href="/terms" className="text-emerald-300 hover:text-amber-300 hover:underline">Terms of Stay</Link>
+            <Link href="/cancellation" className="text-emerald-300 hover:text-amber-300 hover:underline">Cancellation &amp; Refund</Link>
+            <button type="button" onClick={() => setIsLookupOpen(true)} className="text-emerald-300 hover:text-amber-300 hover:underline">
+              Find my booking
+            </button>
+          </div>
         </div>
       </footer>
     </div>

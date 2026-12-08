@@ -48,7 +48,7 @@ function AdminLoginForm() {
             <span aria-hidden="true">🌲</span>
           </div>
           <h1 className="text-2xl font-serif font-bold text-[#0B2B20]">Hotel Staff PMS Portal</h1>
-          <p className="text-xs text-stone-500 mt-0.5">Jageshwar Dham Retreat • Front Desk & Admin</p>
+          <p className="text-xs text-stone-500 mt-0.5">Jageshwar Stays • Front Desk & Admin</p>
         </div>
 
         <div className="mb-5 p-3.5 bg-stone-50 rounded-2xl border border-stone-200 text-xs text-stone-700 space-y-1.5">

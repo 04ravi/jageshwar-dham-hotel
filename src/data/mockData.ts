@@ -9,8 +9,8 @@ export interface Room {
   pricePerNight: number;
   capacityAdults: number;
   capacityChildren: number;
-  distanceFromTemple: string; // e.g. "120m (2 mins walk)"
-  distanceMeters: number;     // for sorting / filtering
+  distanceFromTemple: string; // TODO(owner): verify each distance claim on Google Maps before editing.
+  distanceMeters: number;     // for sorting / filtering — TODO(owner): keep in sync with distanceFromTemple.
   view: string;
   image: string;
   amenities: string[];
@@ -482,7 +482,7 @@ export const INITIAL_BOOKINGS: Booking[] = [
 
 // Hotel Owner Contact Configuration
 export const OWNER_CONFIG = {
-  name: 'Jageshwar Dham Retreat',
+  name: 'Jageshwar Stays',
   ownerName: 'Gokul Parsad',
   phone: '+91 7351748836',
   whatsAppDigits: '917351748836',
@@ -501,7 +501,7 @@ export function formatOwnerWhatsAppMessage(booking: Booking): string {
     ? `\n🥾 *Trek:* ${booking.treks.map(t => `${t.trek.title} (${t.participants} Pax)`).join(', ')}`
     : '';
 
-  return `🔔 *NEW BOOKING - Jageshwar Dham Retreat*
+  return `🔔 *NEW BOOKING - Jageshwar Stays*
 ━━━━━━━━━━━━━━━━━━━━
 📌 *Booking ID:* ${booking.bookingNumber}
 👤 *Guest Name:* ${booking.guestName}
@@ -526,7 +526,7 @@ export function getOwnerWhatsAppAlertUrl(booking: Booking): string {
 // Helper to generate direct Gmail alert URL to owner
 export function getOwnerEmailAlertUrl(booking: Booking): string {
   const subject = `🔔 NEW BOOKING ALERT: ${booking.bookingNumber} - ${booking.guestName} (${booking.room.name})`;
-  const body = `Namaste Gokul Ji,\n\nA new booking has been recorded for Jageshwar Dham Retreat:\n\n` +
+  const body = `Namaste Gokul Ji,\n\nA new booking has been recorded for Jageshwar Stays:\n\n` +
     `--- GUEST & BOOKING DETAILS ---\n` +
     `Booking ID: ${booking.bookingNumber}\n` +
     `Guest Name: ${booking.guestName}\n` +

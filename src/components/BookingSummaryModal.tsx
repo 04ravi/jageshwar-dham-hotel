@@ -43,6 +43,7 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
             </button>
             <button
               onClick={onClose}
+              aria-label="Close booking summary"
               className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-xs font-bold transition"
             >
               ✕
@@ -93,12 +94,20 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
         {/* PRINTABLE BOOKING SUMMARY BODY */}
         <div id="printable-booking-summary" className="p-6 sm:p-8 overflow-y-auto space-y-6 text-stone-900 bg-white">
 
+          <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950">
+            <strong className="block text-base">Booking request received</strong>
+            <p className="mt-1 text-xs leading-relaxed">
+              Your reference is <strong>{booking.bookingNumber}</strong>. Reception will confirm your
+              room and final charges by phone or WhatsApp. No payment has been collected online.
+            </p>
+          </div>
+
           {/* HEADER */}
           <div className="flex flex-col sm:flex-row justify-between items-start border-b border-stone-200 pb-5 gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-2xl">🌲</span>
-                <span className="font-serif text-2xl font-bold text-[#0B2B20]">Jageshwar Dham Retreat</span>
+                <span className="text-2xl" aria-hidden="true">🌲</span>
+                <span className="font-serif text-2xl font-bold text-[#0B2B20]">Jageshwar Stays</span>
               </div>
               <p className="text-xs text-stone-600 mt-1 max-w-sm leading-relaxed">
                 {`${CONTACT.address.streetAddress}, ${CONTACT.address.addressLocality}, ${CONTACT.address.addressRegion} ${CONTACT.address.postalCode}`}
@@ -109,7 +118,7 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
 
             <div className="text-left sm:text-right flex sm:flex-col justify-between items-start sm:items-end w-full sm:w-auto">
               <div>
-                <span className="text-xs uppercase tracking-widest font-black text-[#C59B27] block">BOOKING CONFIRMATION</span>
+                <span className="text-xs uppercase tracking-widest font-black text-[#C59B27] block">BOOKING REQUEST</span>
                 <span className="text-lg font-black text-[#0B2B20] block mt-0.5">{booking.bookingNumber}</span>
                 <span className="text-xs text-stone-500 block mt-0.5">
                   Issued: {new Date(booking.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
@@ -144,7 +153,7 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
               <p className="text-stone-700">Occupancy: {booking.adults} Adults, {booking.children} Children</p>
               <p className="text-stone-700">Booking Source: <strong>{booking.source === 'FRONT_DESK_ADMIN' ? 'Walk-In / On-Site' : 'Direct Website'}</strong></p>
               <span className="inline-block mt-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">
-                Booking Status: {booking.bookingStatus}
+                Request status: {booking.bookingStatus === 'CONFIRMED' ? 'Received — awaiting reception confirmation' : booking.bookingStatus.replaceAll('_', ' ').toLowerCase()}
               </span>
             </div>
           </div>
@@ -197,7 +206,7 @@ export default function BookingSummaryModal({ booking, onClose }: BookingSummary
                   <tr key={idx}>
                     <td className="p-3">
                       <strong className="text-stone-900 block">{fi.item.name}</strong>
-                      <span className="text-[11px] text-stone-500">{fi.item.category} • 100% Satvik Veg</span>
+                      <span className="text-[11px] text-stone-500">{fi.item.category} • Pure vegetarian</span>
                     </td>
                     <td className="p-3 text-center">{fi.quantity} Portions</td>
                     <td className="p-3 text-right">₹{fi.item.price}</td>

@@ -7,6 +7,9 @@
 
 export type Faq = { question: string; answer: string };
 
+// TODO(owner): all walking/driving distances below need verification on Google
+// Maps. They are content, not computed values, and must not be changed blindly.
+
 export const SITE_FAQS: Faq[] = [
   {
     question: "How close are the rooms to Jageshwar Dham temple?",

@@ -63,7 +63,7 @@ export async function POST(request: Request) {
         const allowed =
           allowlist.length > 0 ? allowlist.includes(accountEmail) : ownerEmails.has(accountEmail);
         if (!allowed) {
-          return NextResponse.json({ error: "This account is not authorised." }, { status: 403 });
+          return NextResponse.json({ error: "Invalid staff credentials." }, { status: 401 });
         }
         subject = accountEmail;
       } else {

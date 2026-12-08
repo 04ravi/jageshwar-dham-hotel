@@ -1,5 +1,13 @@
 import Link from "next/link";
-import { CONTACT, SITE_BRAND, SITE_DOMAIN, telUrl, whatsappUrl, REVIEW_LINKS } from "@/lib/site";
+import {
+  BUSINESS_DETAILS,
+  CONTACT,
+  SITE_BRAND,
+  SITE_DOMAIN,
+  configuredReviewLinks,
+  telUrl,
+  whatsappUrl,
+} from "@/lib/site";
 
 const footerLinks = [
   { href: "/rooms", label: "Rooms & Suites" },
@@ -11,7 +19,15 @@ const footerLinks = [
   { href: "/about", label: "Jageshwar Dham Travel Guide" },
 ];
 
+const legalLinks = [
+  { href: "/privacy", label: "Privacy Policy" },
+  { href: "/terms", label: "Terms & Conditions" },
+  { href: "/cancellation", label: "Cancellation & Refund" },
+];
+
 export default function PublicFooter() {
+  const reviewLinks = configuredReviewLinks();
+
   return (
     <footer className="mt-20 bg-[#0B2B20] text-stone-300">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
@@ -19,12 +35,23 @@ export default function PublicFooter() {
           <div className="space-y-2">
             <span className="block font-serif text-lg font-bold text-white">{SITE_BRAND}</span>
             <p className="text-xs leading-relaxed text-stone-400">
-              {SITE_DOMAIN} — direct stays near the 125 Shiva temples of Jageshwar Dham.
+              {SITE_DOMAIN} — direct stays near the ancient Shiva temples of Jageshwar Dham.
             </p>
             <p className="text-xs text-stone-400">
               {CONTACT.address.streetAddress}, {CONTACT.address.addressLocality},{" "}
               {CONTACT.address.addressRegion} {CONTACT.address.postalCode}
             </p>
+            {BUSINESS_DETAILS.legalName && (
+              <p className="text-[11px] text-stone-500">Operated by {BUSINESS_DETAILS.legalName}</p>
+            )}
+            {BUSINESS_DETAILS.gstin && (
+              <p className="text-[11px] text-stone-500">GSTIN: {BUSINESS_DETAILS.gstin}</p>
+            )}
+            {BUSINESS_DETAILS.tourismRegistration && (
+              <p className="text-[11px] text-stone-500">
+                Tourism registration: {BUSINESS_DETAILS.tourismRegistration}
+              </p>
+            )}
             <p className="pt-2 text-[11px] leading-relaxed text-stone-500">
               Independent hotel &amp; travel assistance. Not the official temple website.
             </p>
@@ -41,10 +68,21 @@ export default function PublicFooter() {
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex gap-3 text-[11px]">
-              <a href={REVIEW_LINKS.tripadvisor} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:underline">Tripadvisor</a>
-              <a href={REVIEW_LINKS.google} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:underline">Google</a>
-            </div>
+            {reviewLinks.length > 0 && (
+              <div className="mt-4 flex gap-3 text-[11px]">
+                {reviewLinks.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-emerald-300 hover:underline"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           <div>
@@ -84,6 +122,13 @@ export default function PublicFooter() {
         </div>
 
         <div className="mx-auto mt-10 max-w-7xl border-t border-emerald-900/60 pt-6 text-center text-[11px] text-stone-500">
+          <nav aria-label="Legal" className="mb-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            {legalLinks.map((link) => (
+              <Link key={link.href} href={link.href} className="text-emerald-300 hover:text-amber-300 hover:underline">
+                {link.label}
+              </Link>
+            ))}
+          </nav>
           <p>
             © {new Date().getFullYear()} {SITE_BRAND}. All rights reserved. {SITE_DOMAIN}
           </p>
@@ -97,11 +142,6 @@ export default function PublicFooter() {
             >
               {CONTACT.instagramHandle}
             </a>
-          </p>
-          <p className="mt-2">
-            <Link href="/admin/login" className="text-emerald-300 hover:text-amber-300 hover:underline">
-              Staff &amp; Admin Login →
-            </Link>
           </p>
         </div>
       </div>

@@ -41,7 +41,7 @@ interface HotelContextType {
   adminLogin: (email: string, pass: string) => Promise<{ ok: boolean; error?: string }>;
   adminLogout: () => Promise<void>;
   moderateReview: (id: string, approved: boolean) => Promise<void>;
-  addReview: (review: Omit<GuestReview, 'id' | 'created_at' | 'is_approved'>) => Promise<void>;
+  addReview: (review: Omit<GuestReview, 'id' | 'created_at' | 'is_approved'> & { website?: string; turnstileToken?: string }) => Promise<void>;
   addRoom: (room: Omit<Room, 'id'>) => Promise<void>;
   updateRoom: (id: string, room: Partial<Room>) => Promise<void>;
   updateRoomStatus: (id: string, status: Room['status']) => Promise<void>;
@@ -55,7 +55,7 @@ interface HotelContextType {
   addTrek: (trek: Omit<Trek, 'id'>) => Promise<void>;
   updateTrek: (id: string, trek: Partial<Trek>) => Promise<void>;
   deleteTrek: (id: string) => Promise<void>;
-  addBooking: (booking: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string }) => Promise<Booking>;
+  addBooking: (booking: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string; turnstileToken?: string; website?: string }) => Promise<Booking>;
   updateBookingIdProof: (
     id: string,
     proof: { type: Booking['idProofType']; number?: string; file?: File | null },
@@ -510,7 +510,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
 
   // BOOKING
   const addBooking = async (
-    bookingData: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string }
+    bookingData: Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'> & { idProofFile?: File; idProofData?: string; turnstileToken?: string; website?: string }
   ): Promise<Booking> => {
     // Persist to Supabase through the API when configured (works across devices).
     if (SERVER_PERSISTENCE) {
@@ -531,7 +531,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
           }
           return saved;
         }
-        if (res.status === 400 && data?.error) failure = data.error;
+        if ((res.status === 400 || res.status === 409) && data?.error) failure = data.error;
       } catch {
         // Keep the friendly failure message; do not silently create a
         // browser-only booking when the server is the source of truth.
@@ -557,13 +557,18 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
+    const localBookingData: Record<string, unknown> = { ...bookingData };
+    const idProofFile = bookingData.idProofFile;
+    delete localBookingData.website;
+    delete localBookingData.turnstileToken;
+    delete localBookingData.idProofFile;
     const newBooking: Booking = {
-      ...bookingData,
+      ...(localBookingData as Omit<Booking, 'id' | 'bookingNumber' | 'createdAt'>),
       id: 'bk-' + timestamp,
       bookingNumber,
       createdAt: new Date().toISOString(),
       idProofData: idProofDataUrl,
-      idProofName: bookingData.idProofFile?.name || bookingData.idProofName,
+      idProofName: idProofFile?.name || bookingData.idProofName,
       notificationStatus: 'sent',
     };
 
@@ -601,7 +606,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
           }
           return;
         }
-        if (res.status === 400 && data?.error) failure = data.error;
+        if ((res.status === 400 || res.status === 409) && data?.error) failure = data.error;
       } catch {
         // Keep the friendly failure message; the server is the source of truth.
       }
@@ -713,7 +718,10 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
   };
 
   // REVIEWS & RATINGS
-  const addReview = async (reviewData: Omit<GuestReview, 'id' | 'created_at' | 'is_approved'>) => {
+  const addReview = async (
+    reviewInput: Omit<GuestReview, 'id' | 'created_at' | 'is_approved'> & { website?: string; turnstileToken?: string },
+  ) => {
+    const { website, turnstileToken, ...reviewData } = reviewInput;
     const newRev: GuestReview = {
       ...reviewData,
       id: 'rev-' + Date.now(),
@@ -727,11 +735,11 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
         const res = await fetch('/api/feedback', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...reviewData, website: '' }),
+          body: JSON.stringify({ ...reviewData, website: website ?? '', turnstileToken: turnstileToken ?? '' }),
         });
         if (res.ok) return;
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        if (res.status === 400 && data?.error) failure = data.error;
+        if ((res.status === 400 || res.status === 409) && data?.error) failure = data.error;
       } catch {
         // Keep the friendly failure message; the server is the source of truth.
       }

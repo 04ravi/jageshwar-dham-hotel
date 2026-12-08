@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createServerClient, isAuthorizedAdmin } from '@/lib/supabase/server';
+import { CAPTCHA_ERROR, clientIp, verifyCaptcha } from '@/lib/captcha';
 
 const maxIdSize = 5 * 1024 * 1024;
 const allowedIdTypes = new Set([
@@ -116,11 +117,33 @@ async function withCatalogPrices(
   payload: ReturnType<Awaited<typeof import('@/lib/validation')>['validateBooking']>,
 ) {
   const { getSiteContent } = await import('@/lib/site-content');
+  const { ValidationError } = await import('@/lib/validation');
   const content = await getSiteContent();
 
-  if (payload.room.id) {
-    const room = content.rooms.find((entry) => entry.id === payload.room.id);
-    if (room) payload.room = room as typeof payload.room;
+  if (!payload.room.id) {
+    throw new ValidationError('Select a room to continue.');
+  }
+  const room = content.rooms.find((entry) => entry.id === payload.room.id);
+  if (!room) {
+    throw new ValidationError('That room is not available. Please choose another room.');
+  }
+  if (room.status === 'Maintenance') {
+    throw new ValidationError('That room is temporarily unavailable. Please choose another room.');
+  }
+  payload.room = room as typeof payload.room;
+
+  // Occupancy is checked against the catalogue, never the request.
+  if (payload.adults > room.capacityAdults) {
+    throw new ValidationError(
+      `${room.name} accommodates up to ${room.capacityAdults} adults. Please adjust guests or choose a larger room.`,
+    );
+  }
+  if (payload.children > room.capacityChildren) {
+    throw new ValidationError(
+      `${room.name} accommodates up to ${room.capacityChildren} ${
+        room.capacityChildren === 1 ? "child" : "children"
+      }. Please adjust guests or choose a larger room.`,
+    );
   }
 
   if (payload.taxi) {
@@ -164,7 +187,8 @@ async function withCatalogPrices(
   return payload;
 }
 
-export async function POST(request: Request) {  let uploadedPath: string | undefined;
+export async function POST(request: Request) {
+  let uploadedPath: string | undefined;
   try {
     const formData = await request.formData();
     const rawBooking = formData.get('booking');
@@ -186,7 +210,28 @@ export async function POST(request: Request) {  let uploadedPath: string | undef
       return NextResponse.json({ error: 'Invalid booking details.' }, { status: 400 });
     }
     rejectHoneypot(parsed.website);
+    if (!(await verifyCaptcha(parsed.turnstileToken, clientIp(request)))) {
+      return NextResponse.json({ error: CAPTCHA_ERROR }, { status: 400 });
+    }
     const payload = await withCatalogPrices(validateBooking(parsed));
+
+    // Dates already held by an active booking cannot be double-booked.
+    const { getUnavailableRanges, isRoomBlocked } = await import('@/lib/availability');
+    const blocked = isRoomBlocked(
+      payload.room.id,
+      payload.checkIn,
+      payload.checkOut,
+      await getUnavailableRanges(),
+    );
+    if (blocked) {
+      return NextResponse.json(
+        {
+          error:
+            'Those dates are no longer available for this room. Please choose different dates or call reception.',
+        },
+        { status: 409 },
+      );
+    }
 
     // Public (guest) submissions are constrained server-side; only an
     // authenticated staff session may create front-desk bookings, mark a

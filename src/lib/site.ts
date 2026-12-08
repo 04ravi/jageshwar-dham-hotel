@@ -13,7 +13,33 @@ export const SITE_HOST = `www.${SITE_DOMAIN}`;
 export const SITE_BRAND = "Jageshwar Stays";
 
 /** Legal/property name used in structured data and descriptions. */
-export const SITE_NAME = "Jageshwar Dham Retreat & Resort";
+export const SITE_NAME = "Jageshwar Stays";
+
+/**
+ * Business identifiers shown in the footer and on legal pages.
+ *
+ * Leave any value empty to hide that line. Nothing here is hardcoded so the
+ * owner can supply GST / tourism registration numbers without a code change.
+ */
+export const BUSINESS_DETAILS = {
+  legalName: process.env.NEXT_PUBLIC_BUSINESS_LEGAL_NAME ?? "",
+  gstin: process.env.NEXT_PUBLIC_BUSINESS_GSTIN ?? "",
+  tourismRegistration: process.env.NEXT_PUBLIC_TOURISM_REGISTRATION ?? "",
+  /** Grievance / privacy contact. Falls back to the reception email. */
+  privacyEmail: process.env.NEXT_PUBLIC_PRIVACY_EMAIL ?? "jageshwarstays@gmail.com",
+} as const;
+
+/** Booking limits enforced on both the client and the API. */
+export const BOOKING_LIMITS = {
+  /** Longest single stay accepted online. */
+  maxNights: 14,
+  maxAdults: 20,
+  maxChildren: 10,
+} as const;
+
+/** Optional bot protection. When unset, forms rely on honeypot + rate limits. */
+export const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+export const isCaptchaEnabled = TURNSTILE_SITE_KEY.length > 0;
 
 export const SITE_TAGLINE =
   "Rooms, mountain cabs, satvik food & guided treks near Jageshwar Dham";
@@ -66,20 +92,24 @@ export const CONTACT = {
 } as const;
 
 /**
- * Review profiles. Replace the Google/Tripadvisor search links below with your
- * own listing URLs once the property has a verified profile — search links are
- * used in the meantime so visitors can still find and review the business.
+ * Review profiles.
+ *
+ * Set NEXT_PUBLIC_TRIPADVISOR_URL and/or NEXT_PUBLIC_GOOGLE_BUSINESS_URL to your
+ * verified listing URLs. Empty values hide the link entirely — we never send
+ * guests to a generic search page that could point at a different property.
  */
 export const REVIEW_LINKS = {
-  tripadvisor:
-    process.env.NEXT_PUBLIC_TRIPADVISOR_URL ??
-    "https://www.tripadvisor.in/Search?q=Jageshwar%20Dham%20hotel%20Almora",
-  google:
-    process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL ??
-    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-      "hotel near Jageshwar Dham temple Almora Uttarakhand",
-    )}`,
+  tripadvisor: process.env.NEXT_PUBLIC_TRIPADVISOR_URL ?? "",
+  google: process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL ?? "",
 } as const;
+
+/** Only the review profiles that the owner has actually configured. */
+export function configuredReviewLinks(): Array<{ label: string; href: string }> {
+  return [
+    { label: "Tripadvisor", href: REVIEW_LINKS.tripadvisor },
+    { label: "Google", href: REVIEW_LINKS.google },
+  ].filter((link) => link.href.length > 0);
+}
 
 /** Absolute URL helper. */
 export function absoluteUrl(path = "/"): string {

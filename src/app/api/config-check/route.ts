@@ -1,17 +1,19 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
-import { isServerSupabaseConfigured } from "@/lib/supabase/server";
+import { isAuthorizedAdmin, isServerSupabaseConfigured } from "@/lib/supabase/server";
 import { envAdminCredentials, isBuiltInAdminEnabled, isDemoAdminEnabled } from "@/lib/admin";
 import { hasSessionSecret } from "@/lib/session";
 
 /**
  * Safe, read-only diagnostics for staff sign-in.
  *
- * Returns whether each auth method is configured — never the values.
- * Visit /api/config-check on the deployment to confirm which
- * environment variables actually reached the running app.
+ * Returns whether each auth method is configured — never the values. It is
+ * staff-only so the public cannot map the deployment's authentication setup.
  */
-export async function GET() {
+export async function GET(request: Request) {
+  if (!(await isAuthorizedAdmin(request))) {
+    return NextResponse.json({ error: "Not found." }, { status: 404 });
+  }
   const sessionSecretConfigured = hasSessionSecret();
   const envAdminConfigured = Boolean(envAdminCredentials());
   const supabaseConfigured = isSupabaseConfigured();

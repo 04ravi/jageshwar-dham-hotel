@@ -5,15 +5,14 @@ import RouteProgress from "@/components/RouteProgress";
 import {
   SITE_URL,
   SITE_BRAND,
-  SITE_NAME,
   SITE_DESCRIPTION,
   SITE_SHORT_DESCRIPTION,
-  SITE_KEYWORDS,
   SITE_TAGLINE,
   CONTACT,
   REVIEW_LINKS,
   absoluteUrl,
 } from "@/lib/site";
+import { SOCIAL_IMAGE } from "@/lib/seo";
 
 const siteTitle = `${SITE_BRAND} | Rooms near Jageshwar Dham, Almora`;
 
@@ -24,7 +23,6 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_BRAND}`,
   },
   description: SITE_DESCRIPTION,
-  keywords: SITE_KEYWORDS,
   applicationName: SITE_BRAND,
   authors: [{ name: SITE_BRAND, url: SITE_URL }],
   creator: SITE_BRAND,
@@ -53,11 +51,13 @@ export const metadata: Metadata = {
     siteName: SITE_BRAND,
     title: siteTitle,
     description: SITE_SHORT_DESCRIPTION,
+    images: [SOCIAL_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: siteTitle,
     description: SITE_SHORT_DESCRIPTION,
+    images: [SOCIAL_IMAGE.url],
   },
   icons: {
     icon: [
@@ -98,8 +98,7 @@ const hotelJsonLd = {
   "@type": "Hotel",
   "@id": `${SITE_URL}/#hotel`,
   name: SITE_BRAND,
-  alternateName: [SITE_NAME, "Jageshwar Dham Retreat"],
-  description: `${SITE_DESCRIPTION} Operated as ${SITE_NAME}.`,
+  description: SITE_DESCRIPTION,
   slogan: SITE_TAGLINE,
   url: SITE_URL,
   telephone: CONTACT.phone,
@@ -176,7 +175,6 @@ const websiteJsonLd = {
   "@id": `${SITE_URL}/#website`,
   url: SITE_URL,
   name: SITE_BRAND,
-  alternateName: SITE_NAME,
   description: SITE_DESCRIPTION,
   inLanguage: "en-IN",
   publisher: {

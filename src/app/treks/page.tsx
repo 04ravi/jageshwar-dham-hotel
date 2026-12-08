@@ -4,7 +4,7 @@ import JsonLd from "@/components/JsonLd";
 import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
-import { breadcrumbSchema, faqSchema } from "@/lib/seo";
+import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { SITE_DOMAIN } from "@/lib/site";
 import { getSiteContent } from "@/lib/site-content";
 
@@ -12,26 +12,20 @@ export const metadata: Metadata = {
   title: "Vridh Jageshwar Trek & Guided Himalayan Walks",
   description:
     "Join a local guide on the Vridh Jageshwar vista hike, the Dandeshwar heritage temple walk or the Jhanker Sam forest meditation trail. Easy to moderate trails near Jageshwar Dham, Almora.",
-  keywords: [
-    "Vridh Jageshwar trek",
-    "treks near Jageshwar Dham",
-    "Dandeshwar temple walk",
-    "Jhanker Sam trail",
-    "Himalayan trekking Almora",
-    "guided walks Jageshwar",
-  ],
   alternates: { canonical: "/treks" },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "/treks",
     title: "Vridh Jageshwar Trek & Guided Himalayan Walks",
+    images: [SOCIAL_IMAGE],
     description:
       "Guided deodar forest trails and heritage temple walks around Jageshwar Dham with local mountain guides.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Vridh Jageshwar Trek & Guided Himalayan Walks",
+    images: [SOCIAL_IMAGE.url],
     description: "Explore the sacred valleys around Jageshwar Dham with a local guide.",
   },
 };
@@ -113,6 +107,7 @@ export default async function TreksPage() {
                   alt={`${trek.title} near Jageshwar Dham`}
                   width={640}
                   height={360}
+                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   className="h-48 w-full object-cover"
                 />
                 <div className="space-y-3 p-5">

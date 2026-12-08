@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getOptionalServerClient, isAuthorizedAdmin } from "@/lib/supabase/server";
 import { cleanText, readJson, validateFeedback, ValidationError } from "@/lib/validation";
+import { CAPTCHA_ERROR, clientIp, verifyCaptcha } from "@/lib/captcha";
 
 /**
  * Guest reviews.
@@ -58,6 +59,9 @@ export async function POST(request: Request) {
 
   try {
     const body = await readJson(request);
+    if (!(await verifyCaptcha(body.turnstileToken, clientIp(request)))) {
+      return NextResponse.json({ error: CAPTCHA_ERROR }, { status: 400 });
+    }
     const feedback = validateFeedback(body);
 
     const { error } = await supabase.from("feedback").insert({

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useHotel } from '@/context/HotelContext';
 import OmLoader from '@/components/OmLoader';
+import TurnstileWidget from '@/components/TurnstileWidget';
 
 export default function GuestFeedback() {
   const { reviews, addReview } = useHotel();
@@ -12,6 +13,7 @@ export default function GuestFeedback() {
   const [serviceReviewed, setServiceReviewed] = useState('Room Stay & Temple Darshan');
   const [experience, setExperience] = useState('');
   const [website, setWebsite] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -47,6 +49,8 @@ export default function GuestFeedback() {
         rating,
         serviceReviewed,
         experience,
+        website,
+        turnstileToken: captchaToken,
       });
       setSubmitted(true);
       setName('');
@@ -89,7 +93,9 @@ export default function GuestFeedback() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-4xl font-black text-[#0B2B20]">{avgRating ?? '—'}</span>
-                <span className="text-amber-500 text-2xl font-black">★★★★★</span>
+                {avgRating && (
+                  <span className="text-2xl font-black text-amber-500" aria-hidden="true">★★★★★</span>
+                )}
               </div>
               <span className="text-xs text-stone-500 font-medium">
                 {avgRating
@@ -100,7 +106,7 @@ export default function GuestFeedback() {
 
             <div className="flex flex-wrap gap-2 text-[11px] font-bold">
               <span className="bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full">
-                100% Satvik Cleanliness
+                Pure vegetarian premises
               </span>
               <span className="bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">
                 2 Mins to Temple
@@ -215,8 +221,9 @@ export default function GuestFeedback() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-stone-700 mb-1">Your Full Name *</label>
+                    <label htmlFor="review-name" className="block font-bold text-stone-700 mb-1">Your Full Name *</label>
                     <input
+                      id="review-name"
                       type="text"
                       required
                       value={name}
@@ -227,8 +234,9 @@ export default function GuestFeedback() {
                   </div>
 
                   <div>
-                    <label className="block font-bold text-stone-700 mb-1">Your City / State</label>
+                    <label htmlFor="review-city" className="block font-bold text-stone-700 mb-1">Your City / State</label>
                     <input
+                      id="review-city"
                       type="text"
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
@@ -254,8 +262,9 @@ export default function GuestFeedback() {
                 </div>
 
                 <div>
-                  <label className="block font-bold text-stone-700 mb-1">Your Experience / Review *</label>
+                  <label htmlFor="review-experience" className="block font-bold text-stone-700 mb-1">Your Experience / Review *</label>
                   <textarea
+                    id="review-experience"
                     rows={4}
                     required
                     value={experience}
@@ -270,6 +279,8 @@ export default function GuestFeedback() {
                     {errorMessage}
                   </div>
                 )}
+
+                <TurnstileWidget onToken={setCaptchaToken} className="flex justify-center" />
 
                 <button
                   type="submit"

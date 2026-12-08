@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useHotel } from '@/context/HotelContext';
 import { CONTACT, whatsappUrl } from '@/lib/site';
 import OmLoader from '@/components/OmLoader';
+import TurnstileWidget from '@/components/TurnstileWidget';
 
 interface EnquiryModalProps {
   onClose: () => void;
@@ -21,12 +22,13 @@ export default function EnquiryModal({ onClose, prefilledRoomName }: EnquiryModa
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [website, setWebsite] = useState('');
+  const [captchaToken, setCaptchaToken] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [storedOnServer, setStoredOnServer] = useState(true);
 
   // Free direct WhatsApp query message generator
   const getWhatsAppMessage = () => {
-    return `🙏 *Namaste Jageshwar Dham Retreat!*
+    return `🙏 *Namaste Jageshwar Stays!*
 I have an inquiry regarding a stay / service at Jageshwar Dham:
 👤 *Name:* ${name || 'Prospective Guest'}
 📱 *Phone:* ${phone || 'Not provided'}
@@ -51,7 +53,7 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
     setIsSubmitting(true);
     try {
       if (website) { setSubmitted(true); return; }
-      const payload = { name, email, phone, dates, guests, serviceRequested: service, message, website: '' };
+      const payload = { name, email, phone, dates, guests, serviceRequested: service, message, website, turnstileToken: captchaToken };
       let reachedServer = false;
       try {
         const res = await fetch('/api/enquiries', {
@@ -143,8 +145,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
             <input type="text" name="website" value={website} onChange={(e) => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 opacity-0" />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Your Full Name *</label>
+                <label htmlFor="enquiry-name" className="block font-bold text-stone-700 mb-1">Your Full Name *</label>
                 <input
+                  id="enquiry-name"
                   type="text"
                   required
                   value={name}
@@ -155,8 +158,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
               </div>
 
               <div>
-                <label className="block font-bold text-stone-700 mb-1">WhatsApp / Phone *</label>
+                <label htmlFor="enquiry-phone" className="block font-bold text-stone-700 mb-1">WhatsApp / Phone *</label>
                 <input
+                  id="enquiry-phone"
                   type="tel"
                   required
                   value={phone}
@@ -169,8 +173,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-bold text-stone-700 mb-1">Email Address</label>
+                <label htmlFor="enquiry-email" className="block font-bold text-stone-700 mb-1">Email Address</label>
                 <input
+                  id="enquiry-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -223,8 +228,9 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
             </div>
 
             <div>
-              <label className="block font-bold text-stone-700 mb-1">Specific Query / Notes</label>
+              <label htmlFor="enquiry-message" className="block font-bold text-stone-700 mb-1">Specific Query / Notes</label>
               <textarea
+                id="enquiry-message"
                 rows={3}
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
@@ -241,6 +247,8 @@ Kindly let me know the room availability and assistance with temple darshan. Tha
               </a>
               <span>Available 24x7</span>
             </div>
+
+            <TurnstileWidget onToken={setCaptchaToken} className="flex justify-center" />
 
             <div className="pt-2 flex flex-col sm:flex-row gap-2 justify-end">
               <button

@@ -308,6 +308,10 @@ export default function AboutJageshwarPage() {
               You do not need to see all 125 shrines. These are the monuments and stories that give
               the complex its character — allow two to three unhurried hours.
             </p>
+            <p className="mt-2 text-xs leading-relaxed text-stone-500">
+              About 125 temples stand in the valley; the ASI numbers 151 protected monuments across
+              the wider complex.
+            </p>
           </Reveal>
 
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

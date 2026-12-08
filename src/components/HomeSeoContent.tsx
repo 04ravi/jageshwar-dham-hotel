@@ -66,7 +66,7 @@ export default function HomeSeoContent() {
           A direct stay beside the sacred valley
         </h2>
         <p className="text-sm leading-relaxed text-stone-600 sm:text-base">
-          Jageshwar Dham Retreat is a boutique property in Almora, Uttarakhand, created for
+          Jageshwar Stays is a boutique property in Almora, Uttarakhand, created for
           pilgrims, families and mountain travellers who want to stay close to the 125 ancient
           Shiva temples. Book your room directly and add a Kathgodam cab, satvik meals or a guided
           trek to Vridh Jageshwar in one simple request.
@@ -118,6 +118,7 @@ export default function HomeSeoContent() {
         <div className="space-y-4">
           <div className="rounded-3xl bg-[#0B2B20] p-6 text-white">
             <h3 className="font-serif text-xl font-bold">How to reach Jageshwar Dham</h3>
+            {/* TODO(owner): verify the 120 km / 150 km / 36 km distances on Google Maps. */}
             <ul className="mt-4 space-y-3 text-xs leading-relaxed text-emerald-100">
               <li><strong className="text-white">By train:</strong> Kathgodam (KGM) is the nearest major railhead, about 120 km away.</li>
               <li><strong className="text-white">By air:</strong> Pantnagar (PGH) is about 150 km away, with road transfers available.</li>

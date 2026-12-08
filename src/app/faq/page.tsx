@@ -5,7 +5,7 @@ import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
 import FaqAccordion from "@/components/FaqAccordion";
-import { breadcrumbSchema, faqSchema } from "@/lib/seo";
+import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { CONTACT, telUrl, whatsappUrl } from "@/lib/site";
 import { SITE_FAQS, VISIT_MONTHS } from "@/lib/content";
 
@@ -13,26 +13,20 @@ export const metadata: Metadata = {
   title: "FAQs — Jageshwar Dham Stay, Pooja, Cabs & Travel",
   description:
     "Answers to common questions about staying near Jageshwar Dham: how to reach from Kathgodam or Pantnagar, temple timings, pooja assistance, satvik food, cab bookings, check-in and direct booking.",
-  keywords: [
-    "Jageshwar Dham FAQ",
-    "how to reach Jageshwar Dham",
-    "Jageshwar temple timings",
-    "Jageshwar Dham pooja booking",
-    "Kathgodam to Jageshwar cab",
-    "hotels near Jageshwar temple questions",
-  ],
   alternates: { canonical: "/faq" },
   openGraph: {
     type: "website",
     locale: "en_IN",
     url: "/faq",
     title: "Jageshwar Dham Travel FAQs | Jageshwar Stays",
+    images: [SOCIAL_IMAGE],
     description:
       "Practical answers for planning a Jageshwar Dham visit — travel, rooms, pooja, food, cabs and booking.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Jageshwar Dham Travel FAQs | Jageshwar Stays",
+    images: [SOCIAL_IMAGE.url],
     description:
       "Practical answers for planning a Jageshwar Dham visit — travel, rooms, pooja, food, cabs and booking.",
   },
