@@ -4,7 +4,6 @@ import {
   CONTACT,
   SITE_BRAND,
   SITE_DOMAIN,
-  configuredReviewLinks,
   telUrl,
   whatsappUrl,
 } from "@/lib/site";
@@ -26,8 +25,6 @@ const legalLinks = [
 ];
 
 export default function PublicFooter() {
-  const reviewLinks = configuredReviewLinks();
-
   return (
     <footer className="mt-20 bg-[#0B2B20] text-stone-300">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-8">
@@ -68,21 +65,7 @@ export default function PublicFooter() {
                 </li>
               ))}
             </ul>
-            {reviewLinks.length > 0 && (
-              <div className="mt-4 flex gap-3 text-[11px]">
-                {reviewLinks.map((link) => (
-                  <a
-                    key={link.label}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-emerald-300 hover:underline"
-                  >
-                    {link.label}
-                  </a>
-                ))}
-              </div>
-            )}
+
           </div>
 
           <div>

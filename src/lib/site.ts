@@ -74,25 +74,6 @@ export const CONTACT = {
   },
 } as const;
 
-/**
- * Review profiles.
- *
- * Set NEXT_PUBLIC_TRIPADVISOR_URL and/or NEXT_PUBLIC_GOOGLE_BUSINESS_URL to your
- * verified listing URLs. Empty values hide the link entirely — we never send
- * guests to a generic search page that could point at a different property.
- */
-export const REVIEW_LINKS = {
-  tripadvisor: process.env.NEXT_PUBLIC_TRIPADVISOR_URL ?? "",
-  google: process.env.NEXT_PUBLIC_GOOGLE_BUSINESS_URL ?? "",
-} as const;
-
-/** Only the review profiles that the owner has actually configured. */
-export function configuredReviewLinks(): Array<{ label: string; href: string }> {
-  return [
-    { label: "Tripadvisor", href: REVIEW_LINKS.tripadvisor },
-    { label: "Google", href: REVIEW_LINKS.google },
-  ].filter((link) => link.href.length > 0);
-}
 
 /** Absolute URL helper. */
 export function absoluteUrl(path = "/"): string {

@@ -40,7 +40,7 @@ export default function PrivacyPage() {
         <h1 className="mt-2 font-serif text-3xl font-bold text-[#0B2B20] sm:text-4xl">Privacy Policy</h1>
         <p className="mt-2 text-xs text-stone-500">Last updated: {UPDATED}</p>
 
-        <div className="prose-legal mt-8 space-y-6 text-sm leading-relaxed text-stone-700">
+        <div className="mt-8 space-y-6 text-sm leading-relaxed text-stone-700">
           <section>
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Who we are</h2>
             <p className="mt-2">
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">What we collect</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               <li><strong>Booking details:</strong> your name, mobile number, optional email, dates, guest counts, room/service selections and any special requests.</li>
-              <li><strong>Identity documents:</strong> collected in person at reception at check-in, as required by law. These are stored in a private bucket and are not uploaded from the public website.</li>
+              <li><strong>Identity documents:</strong> collected in person at reception at check-in, as required by law. These are stored securely and are not uploaded from the public website.</li>
               <li><strong>Reviews and enquiries:</strong> the name, city, rating and text you choose to submit.</li>
               <li><strong>Technical data:</strong> IP address and request metadata used briefly to prevent spam, abuse and fraud.</li>
             </ul>
@@ -93,10 +93,11 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Retention</h2>
             <p className="mt-2">
-              Booking and identity records are kept only as long as needed for the stay, accounting
-              and legal obligations. [OWNER TO CONFIRM: retention period, e.g. 12 months for booking
-              records and the statutory period for ID records.] Reviews remain published until you ask
-              us to remove them or we retire the listing.
+              Booking and guest records are kept for up to 12 months after checkout for service,
+              accounting and dispute-handling purposes, unless a longer period is required by law.
+              Identity records collected at check-in are retained only for the period required by
+              applicable local regulations. Reviews remain published until you ask us to remove them
+              or we retire the listing.
             </p>
           </section>
 

@@ -7,7 +7,7 @@ import Reveal from '@/components/Reveal';
 import CountUp from '@/components/CountUp';
 import JageshwarGallery from '@/components/JageshwarGallery';
 import MuseumStatus from '@/components/MuseumStatus';
-import { CONTACT, REVIEW_LINKS, telUrl, whatsappUrl } from '@/lib/site';
+import { CONTACT, telUrl, whatsappUrl } from '@/lib/site';
 import { NEARBY_PLACES } from '@/lib/content';
 import {
   KEY_SHRINES,
@@ -486,7 +486,7 @@ export default function AboutJageshwarPage() {
                       <span aria-hidden="true">🎟️</span> Entry is free
                     </p>
                     <p className="flex gap-2">
-                      <span aria-hidden="true">🚶</span> 5–10 minute walk from the temples
+                      <span aria-hidden="true">🚶</span> About a 5–10 minute walk from the temples
                     </p>
                     <p className="flex gap-2">
                       <span aria-hidden="true">📵</span> Photography is not allowed inside
@@ -650,7 +650,7 @@ export default function AboutJageshwarPage() {
                 How to reach Jageshwar Dham
               </h2>
               <p className="mt-2 text-sm text-stone-600">
-                36 km north-east of Almora in the Kumaon hills of Uttarakhand, at 1,870 m.
+                About 36 km north-east of Almora in the Kumaon hills of Uttarakhand, at around 1,870 m elevation.
               </p>
             </Reveal>
 
@@ -661,8 +661,8 @@ export default function AboutJageshwarPage() {
                   title: 'By train — Kathgodam',
                   body: (
                     <>
-                      The nearest railhead is <strong>Kathgodam (KGM)</strong>, about 120 km and a
-                      four-hour hill drive. Daily trains connect New Delhi and Lucknow.
+                      The nearest railhead is <strong>Kathgodam (KGM)</strong>, about 120 km (approx. 4-hour hill drive).
+                      Daily trains connect New Delhi and Lucknow.
                     </>
                   ),
                   note: 'Hotel mountain cab pickup available',
@@ -672,8 +672,8 @@ export default function AboutJageshwarPage() {
                   title: 'By air — Pantnagar',
                   body: (
                     <>
-                      The nearest airport is <strong>Pantnagar (PGH)</strong>, about 150 km and a
-                      five-hour drive. Regional flights operate from Delhi.
+                      The nearest airport is <strong>Pantnagar (PGH)</strong>, about 150 km (approx. 5-hour drive).
+                      Regional flights operate from Delhi.
                     </>
                   ),
                   note: 'Chauffeured airport transfer available',
@@ -683,7 +683,7 @@ export default function AboutJageshwarPage() {
                   title: 'By road — Delhi / Dehradun',
                   body: (
                     <>
-                      Delhi to Jageshwar is roughly 390 km via Moradabad, Haldwani, Bhowali and
+                      Delhi to Jageshwar is roughly 390 km (approx.) via Moradabad, Haldwani, Bhowali and
                       Almora. The route is paved all the way.
                     </>
                   ),
@@ -791,35 +791,6 @@ export default function AboutJageshwarPage() {
                 className="rounded-xl border border-pink-200 bg-pink-50 px-4 py-2.5 text-xs font-bold text-pink-800 transition hover:-translate-y-0.5 hover:bg-pink-100"
               >
                 {CONTACT.instagramHandle} on Instagram
-              </a>
-            </div>
-          </Reveal>
-
-          {/* REVIEWS CTA */}
-          <Reveal className="mt-14 flex flex-col items-start justify-between gap-5 rounded-[2rem] bg-[#0B2B20] p-6 text-white shadow-xl sm:flex-row sm:items-center sm:p-8">
-            <div>
-              <h2 className="font-serif text-2xl font-bold">Read traveller experiences</h2>
-              <p className="mt-1 max-w-xl text-sm text-emerald-100">
-                Planning your visit? See what pilgrims and families say, and share your own review
-                after your stay.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <a
-                href={REVIEW_LINKS.tripadvisor}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl bg-white px-4 py-2.5 text-xs font-bold text-stone-900 transition hover:bg-stone-100"
-              >
-                Tripadvisor →
-              </a>
-              <a
-                href={REVIEW_LINKS.google}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded-xl bg-[#C59B27] px-4 py-2.5 text-xs font-bold text-stone-950 transition hover:bg-[#d6a933]"
-              >
-                Google reviews →
               </a>
             </div>
           </Reveal>

@@ -44,28 +44,39 @@ export default function TermsPage() {
           <section>
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Booking requests</h2>
             <p className="mt-2">
-              Submitting the website form records a <strong>request</strong>, not a guaranteed
-              reservation. Reception will contact you by phone or WhatsApp to confirm availability
-              and final charges. No payment is collected online.
+              Submitting the website form records a <strong>booking request</strong>, not a guaranteed
+              reservation. Reception will contact you by phone or WhatsApp to confirm availability,
+              room allocation and final charges. No payment is collected online.
             </p>
           </section>
 
           <section>
-            <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Rates and extras</h2>
+            <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Advance and payment</h2>
             <p className="mt-2">
-              The estimate shown on the website is based on the current room, cab, meal and trek
-              rates. Final charges may change if you add services, extend your stay or if the
-              property confirms a different category. [OWNER TO CONFIRM: whether taxes are included
-              in displayed rates.]
+              For normal dates, no advance is required to submit a request. For peak dates, long
+              weekends, festivals or group bookings, reception may request a reasonable advance by
+              UPI/bank transfer to hold the room. Any advance request and the amount will be shared
+              clearly by reception before you pay. The remaining balance is payable at the property
+              at check-in/check-out as agreed with reception.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Rates and taxes</h2>
+            <p className="mt-2">
+              Rates shown on the website are indicative per-room/per-service rates. The final payable
+              amount is confirmed by reception based on your dates, room category, guests and selected
+              services (cab, meals, trek). Any applicable taxes or government charges, if levied, will
+              be confirmed before final payment.
             </p>
           </section>
 
           <section>
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Check-in and check-out</h2>
             <p className="mt-2">
-              Check-in is from 12:00 PM and check-out is by 10:00 AM unless reception agrees
-              otherwise in writing. [OWNER TO CONFIRM: early check-in, late check-out and luggage
-              storage rules.]
+              Standard check-in is <strong>12:00 PM (noon)</strong> and check-out is <strong>10:00 AM</strong>.
+              Early check-in or late check-out is subject to availability and may carry an additional
+              charge confirmed by reception.
             </p>
           </section>
 
@@ -73,29 +84,31 @@ export default function TermsPage() {
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Identity proof</h2>
             <p className="mt-2">
               Every adult guest must present an original government photo ID at check-in
-              (Aadhaar, PAN, Driving License, Passport or Voter ID). Reception records the document
-              number and a copy as required by law. [OWNER TO CONFIRM: whether ID is required for
-              children and whether a specific document is mandatory.]
+              (Aadhaar, Passport, Driving Licence, Voter ID or PAN). Foreign nationals must present a
+              valid passport and visa. Children should be accompanied by a guardian; please carry age/ID
+              proof for children when available. Reception may record document details as required by law.
             </p>
           </section>
 
           <section>
-            <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Occupancy and children</h2>
+            <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Occupancy, children and extra beds</h2>
             <p className="mt-2">
-              Each room has a maximum adult and child capacity shown on the rooms page. Extra beds
-              are subject to availability. [OWNER TO CONFIRM: child age limits, extra-bed charges and
-              whether infants stay free.]
+              Each room has a maximum adult and child capacity shown on the rooms page. Children up to
+              5 years may share their parents&apos; bed at no extra room charge (meals/extra bed, if
+              needed, are chargeable). Extra beds are subject to availability and charges confirmed by
+              reception. Please share the correct guest count when booking so we can suggest the right room.
             </p>
           </section>
 
           <section>
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">House rules</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li>The premises is purely vegetarian. Alcohol and non-vegetarian food are not allowed.</li>
-              <li>Please respect the temple surroundings, other guests and quiet hours. [OWNER TO CONFIRM: quiet hours, e.g. 10:00 PM to 7:00 AM.]</li>
-              <li>Pets: [OWNER TO CONFIRM: allowed or not allowed.]</li>
+              <li>The premises are purely vegetarian. Alcohol and non-vegetarian food are not permitted on the property.</li>
               <li>Smoking is not permitted indoors.</li>
-              <li>Damage to property may be charged at actual cost.</li>
+              <li>Pets are not allowed, to keep the premises peaceful for temple visitors and families.</li>
+              <li>Quiet hours are <strong>10:00 PM to 6:00 AM</strong>. Please respect other guests and the temple surroundings.</li>
+              <li>Guests are responsible for damage to property; repair/replacement may be charged at actual cost.</li>
+              <li>Please keep valuables secure. Management is not responsible for loss of unattended belongings.</li>
             </ul>
           </section>
 
@@ -113,17 +126,17 @@ export default function TermsPage() {
           <section>
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Liability</h2>
             <p className="mt-2">
-              We take reasonable care of guests and belongings, but we are not liable for loss
-              caused by events beyond our control, including weather, road closures, landslides or
-              government restrictions. Please keep valuables secure.
+              We take reasonable care of guests and the property, but we are not liable for loss or
+              disruption caused by events beyond our control, including weather, road closures,
+              landslides, power outages, illness or government restrictions. Please keep valuables secure.
             </p>
           </section>
 
           <section>
             <h2 className="font-serif text-xl font-bold text-[#0B2B20]">Governing law</h2>
             <p className="mt-2">
-              These terms are governed by the laws of India. Disputes are subject to the courts of
-              Almora, Uttarakhand.
+              These terms are governed by the laws of India. Disputes are subject to the jurisdiction of
+              courts in Almora, Uttarakhand.
             </p>
           </section>
 

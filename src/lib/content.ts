@@ -7,19 +7,18 @@
 
 export type Faq = { question: string; answer: string };
 
-// TODO(owner): all walking/driving distances below need verification on Google
-// Maps. They are content, not computed values, and must not be changed blindly.
+// Distances and travel times below are approximate local-route estimates.
 
 export const SITE_FAQS: Faq[] = [
   {
     question: "How close are the rooms to Jageshwar Dham temple?",
     answer:
-      "Our rooms are on the main temple road near Dandeshwar Shrine, roughly 100–450 metres from the Jageshwar Dham temple complex. The closest pilgrim room is about a two-minute walk from the ancient Shiva shrines.",
+      "Our rooms are on the main temple road near Dandeshwar Shrine, approximately 100–450 metres from the Jageshwar Dham temple complex. The closest pilgrim room is about a 2-minute walk from the ancient Shiva shrines.",
   },
   {
     question: "How do I reach Jageshwar Dham from Kathgodam or Pantnagar?",
     answer:
-      "Jageshwar is about 36 km from Almora. The nearest railhead is Kathgodam (around 120 km, about a four-hour hill drive) and the nearest airport is Pantnagar (around 150 km). We can arrange a sedan or SUV pickup for the full route.",
+      "Jageshwar is about 36 km from Almora by road. The nearest railhead is Kathgodam (around 120 km, roughly a 4-hour hill drive) and the nearest airport is Pantnagar (around 150 km, roughly a 5-hour drive). We can arrange a sedan or SUV pickup for the full route.",
   },
   {
     question: "Do you arrange cabs from Kathgodam railway station or Pantnagar airport?",
@@ -52,14 +51,19 @@ export const SITE_FAQS: Faq[] = [
       "Yes. The ASI Archaeological Museum at Jageshwar displays 64 artefacts recovered from the temple valley, including stone images from the 9th to 14th centuries and a 9th-century metal image of the Pona King. It is usually open from 10:00 AM to 5:00 PM and closed on Fridays, with free entry. Photography inside is not permitted.",
   },
   {
-    question: "How do I confirm a booking and do you take online payment?",
+    question: "How do I confirm a booking and is advance payment required?",
     answer:
-      "Submit the booking form with your dates and contact details. No online payment is collected on the website — reception contacts you by phone or WhatsApp to confirm availability, final charges and arrival details.",
+      "Submit the booking form with your dates and contact details. No online payment is collected on the website — reception contacts you by phone or WhatsApp to confirm availability and final charges. For normal dates no advance is required; for peak dates, long weekends, festivals or group bookings, reception may request a reasonable advance to hold the room (details shared clearly before payment).",
   },
   {
     question: "What are the check-in and check-out times?",
     answer:
-      "Check-in is from 12:00 PM and check-out is by 10:00 AM. Early check-in and late check-out are subject to availability and can be requested in your booking note.",
+      "Check-in is from 12:00 PM (noon) and check-out is by 10:00 AM. Early check-in or late check-out is subject to availability and may carry an additional charge; please request it in advance.",
+  },
+  {
+    question: "What is the cancellation and refund policy?",
+    answer:
+      "Free cancellation up to 48 hours before check-in (12:00 PM). Within 48 hours, a one-night charge applies if an advance was paid (if no advance was paid, there is no charge, but please inform us early). No-show with an advance paid attracts a one-night charge. Approved refunds are processed within 5–7 business days. See the Cancellation Policy page for full details.",
   },
   {
     question: "Is Jageshwar Stays the official temple website?",

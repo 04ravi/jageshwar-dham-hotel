@@ -10,7 +10,6 @@ import {
   CONTACT,
   SITE_BRAND,
   SITE_DOMAIN,
-  configuredReviewLinks,
   telUrl,
   whatsappUrl,
 } from '@/lib/site';
@@ -153,7 +152,6 @@ export default function HomeClient({
   const roomIsBlocked = (roomId: string) =>
     isRoomBlocked(roomId, checkIn, checkOut, unavailableRanges);
 
-  const reviewLinks = configuredReviewLinks();
 
   // Validate and record the booking request. No online payment is collected.
   const handleSubmitBooking = async () => {
@@ -437,7 +435,6 @@ export default function HomeClient({
       </header>
 
       {/* 3. HERO BANNER & SEARCH BAR */}
-      {/* TODO(owner): verify the "2 minutes from temple" walking claim on Google Maps. */}
       <section id="booking" className="relative overflow-hidden bg-gradient-to-br from-[#0B2B20] via-[#144837] to-[#1c5744] text-white px-4 sm:px-8 py-16 sm:py-20 scroll-mt-24">
         <div className="max-w-6xl mx-auto space-y-6 text-center">
           
@@ -1443,7 +1440,7 @@ export default function HomeClient({
               1,200 years of stone, forest and faith
             </h2>
             <p className="mt-4 text-xs leading-relaxed text-stone-600 sm:text-sm">
-              Our rooms sit a two-minute walk from the Jageshwar Dham temple complex — 125 ancient
+              Our rooms sit about a 2-minute walk from the Jageshwar Dham temple complex — 125 ancient
               Shiva shrines beneath giant Deodar cedars, with the Jata Ganga stream running past.
               Read the history, see real photographs and plan a visit to the ASI museum before you
               arrive.
@@ -1568,15 +1565,7 @@ export default function HomeClient({
               <li><Link href="/faq" className="hover:text-amber-300">Frequently Asked Questions</Link></li>
               <li><Link href="/about" className="hover:text-amber-300">How to Reach Jageshwar</Link></li>
             </ul>
-            {reviewLinks.length > 0 && (
-              <div className="flex gap-3 pt-2">
-                {reviewLinks.map((link) => (
-                  <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="text-emerald-300 hover:underline">
-                    {link.label}
-                  </a>
-                ))}
-              </div>
-            )}
+
           </div>
 
           <div className="space-y-2">

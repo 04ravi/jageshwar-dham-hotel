@@ -8,11 +8,10 @@ import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { SITE_DOMAIN, absoluteUrl } from "@/lib/site";
 import { getSiteContent } from "@/lib/site-content";
 
-// TODO(owner): verify the 100–450 m / 100 m / 150 m distance claims on Google Maps.
 export const metadata: Metadata = {
   title: "Rooms & Suites near Jageshwar Temple, Almora",
   description:
-    "Choose from pilgrim rooms, deodar forest deluxe rooms, heritage suites and family cottages 100–450 metres from the Jageshwar Dham temple complex. Direct booking at Jageshwar Stays with no online payment.",
+    "Choose from pilgrim rooms, deodar forest deluxe rooms, heritage suites and family cottages approximately 100–450 metres from the Jageshwar Dham temple complex. Direct booking at Jageshwar Stays with no online payment.",
   alternates: { canonical: "/rooms" },
   openGraph: {
     type: "website",
@@ -40,7 +39,7 @@ const faqs = [
   {
     question: "Which rooms are closest to the Jageshwar Dham temple complex?",
     answer:
-      "The Pilgrim & Backpacker Nest is about 100 metres (roughly a 1.5-minute walk) from the temple, followed by the Deodar Forest View Deluxe at about 150 metres. The family cottage is around 450 metres away for a quieter stay.",
+      "The Pilgrim & Backpacker Nest is about 100 metres (roughly a 1–2 minute walk) from the temple, followed by the Deodar Forest View Deluxe at about 150 metres. The family cottage is around 450 metres away for a quieter stay. Distances are approximate.",
   },
   {
     question: "What is the price range of rooms at Jageshwar Stays?",
@@ -181,7 +180,7 @@ export default async function RoomsPage() {
             <h3 className="font-bold text-[#0B2B20]">For early morning darshan</h3>
             <p className="mt-2 text-xs leading-relaxed text-stone-600">
               Pick the Pilgrim &amp; Backpacker Nest or Deodar Forest View Deluxe so you can walk to
-              the temple in under two minutes for Mangala Aarti.
+              the temple in about two minutes for Mangala Aarti.
             </p>
           </div>
           <div className="rounded-2xl border border-stone-200 bg-white p-5">

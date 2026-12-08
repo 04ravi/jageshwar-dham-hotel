@@ -9,7 +9,6 @@ import {
   SITE_SHORT_DESCRIPTION,
   SITE_TAGLINE,
   CONTACT,
-  REVIEW_LINKS,
   absoluteUrl,
 } from "@/lib/site";
 import { SOCIAL_IMAGE } from "@/lib/seo";
@@ -78,6 +77,9 @@ export const metadata: Metadata = {
     address: true,
     email: true,
   },
+  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export const viewport: Viewport = {
@@ -164,9 +166,7 @@ const hotelJsonLd = {
   sameAs: [
     CONTACT.instagram,
     `https://wa.me/${CONTACT.whatsAppDigits}`,
-    REVIEW_LINKS.tripadvisor,
-    REVIEW_LINKS.google,
-  ].filter(Boolean),
+  ],
 };
 
 const websiteJsonLd = {

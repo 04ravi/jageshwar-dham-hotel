@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CONTACT, REVIEW_LINKS, SITE_URL, telUrl, whatsappUrl } from "@/lib/site";
+import { CONTACT, SITE_URL, telUrl, whatsappUrl } from "@/lib/site";
 import { SITE_FAQS, TRUST_POINTS, VISIT_MONTHS } from "@/lib/content";
 
 const faqJsonLd = {
@@ -118,11 +118,10 @@ export default function HomeSeoContent() {
         <div className="space-y-4">
           <div className="rounded-3xl bg-[#0B2B20] p-6 text-white">
             <h3 className="font-serif text-xl font-bold">How to reach Jageshwar Dham</h3>
-            {/* TODO(owner): verify the 120 km / 150 km / 36 km distances on Google Maps. */}
             <ul className="mt-4 space-y-3 text-xs leading-relaxed text-emerald-100">
-              <li><strong className="text-white">By train:</strong> Kathgodam (KGM) is the nearest major railhead, about 120 km away.</li>
-              <li><strong className="text-white">By air:</strong> Pantnagar (PGH) is about 150 km away, with road transfers available.</li>
-              <li><strong className="text-white">By road:</strong> Around 36 km from Almora town via the Kumaon hills.</li>
+              <li><strong className="text-white">By train:</strong> Kathgodam (KGM) is the nearest major railhead, about 120 km away (approx. 4-hour hill drive).</li>
+              <li><strong className="text-white">By air:</strong> Pantnagar (PGH) is about 150 km away (approx. 5-hour drive), with road transfers available.</li>
+              <li><strong className="text-white">By road:</strong> Around 36 km from Almora town via the Kumaon hills (drive time varies by traffic and weather).</li>
             </ul>
             <Link
               href="/about"
@@ -164,16 +163,7 @@ export default function HomeSeoContent() {
             </a>
           </div>
 
-          <div className="rounded-3xl border border-stone-200 bg-white p-6">
-            <h3 className="font-serif text-xl font-bold text-[#0B2B20]">Read &amp; share a review</h3>
-            <p className="mt-2 text-xs leading-relaxed text-stone-600">
-              Planning your stay? Read traveller experiences and leave yours after your visit.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2 text-xs">
-              <a href={REVIEW_LINKS.tripadvisor} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-emerald-50 px-3 py-2 font-bold text-emerald-900 hover:bg-emerald-100">Tripadvisor →</a>
-              <a href={REVIEW_LINKS.google} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-amber-50 px-3 py-2 font-bold text-amber-900 hover:bg-amber-100">Google reviews →</a>
-            </div>
-          </div>
+
         </div>
       </div>
 
