@@ -12,18 +12,55 @@ interface ImageUploadFieldProps {
 
 export default function ImageUploadField({ value, onChange, label, categoryFilter }: ImageUploadFieldProps) {
   const [showPresets, setShowPresets] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
 
-  const handleFileChange = (file: File) => {
-    // Read file directly as Data URL for instant, reliable local preview and persistence
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      if (typeof e.target?.result === 'string') {
-        onChange(e.target.result);
+  const readAsDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        if (typeof e.target?.result === 'string') resolve(e.target.result);
+        else reject(new Error('Could not read image file.'));
+      };
+      reader.onerror = () => reject(new Error('Could not read image file.'));
+      reader.readAsDataURL(file);
+    });
+
+  const handleFileChange = async (file: File) => {
+    setUploadError(null);
+    setIsUploading(true);
+    try {
+      // Prefer server upload (stores a URL) so room content JSON stays small.
+      // Falls back to data URL for local/demo mode when upload API is unavailable.
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/admin/uploads', {
+        method: 'POST',
+        body: form,
+        credentials: 'same-origin',
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { url?: string };
+        if (data.url) {
+          onChange(data.url);
+          return;
+        }
       }
-    };
-    reader.readAsDataURL(file);
+      // Fallback: local data URL (works in demo/local mode).
+      const dataUrl = await readAsDataUrl(file);
+      onChange(dataUrl);
+    } catch (err) {
+      try {
+        const dataUrl = await readAsDataUrl(file);
+        onChange(dataUrl);
+      } catch {
+        setUploadError(err instanceof Error ? err.message : 'Could not upload image.');
+      }
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const filteredPresets = categoryFilter
@@ -74,22 +111,26 @@ export default function ImageUploadField({ value, onChange, label, categoryFilte
         <button
           type="button"
           onClick={() => cameraInputRef.current?.click()}
-          className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-dashed border-emerald-700/40 bg-emerald-50/70 hover:bg-emerald-100 text-[#0B2B20] text-xs font-bold transition shadow-xs"
+          disabled={isUploading}
+          className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border-2 border-dashed border-emerald-700/40 bg-emerald-50/70 hover:bg-emerald-100 text-[#0B2B20] text-xs font-bold transition shadow-xs disabled:opacity-60"
         >
-          <span>📷</span>
-          <span>Take Photo (Camera)</span>
+          <span>{isUploading ? '⏳' : '📷'}</span>
+          <span>{isUploading ? 'Uploading...' : 'Take Photo (Camera)'}</span>
         </button>
 
         {/* Gallery / File Picker Button */}
         <button
           type="button"
           onClick={() => galleryInputRef.current?.click()}
-          className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold transition shadow-xs"
+          disabled={isUploading}
+          className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-bold transition shadow-xs disabled:opacity-60"
         >
           <span>🖼️</span>
           <span>Choose from Gallery</span>
         </button>
       </div>
+
+      {uploadError && <p className="text-[11px] text-red-700">{uploadError}</p>}
 
       {/* Hidden file inputs */}
       <input
@@ -100,7 +141,7 @@ export default function ImageUploadField({ value, onChange, label, categoryFilte
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) handleFileChange(file);
+          if (file) void handleFileChange(file);
           e.currentTarget.value = '';
         }}
       />
@@ -112,7 +153,7 @@ export default function ImageUploadField({ value, onChange, label, categoryFilte
         className="hidden"
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) handleFileChange(file);
+          if (file) void handleFileChange(file);
           e.currentTarget.value = '';
         }}
       />
@@ -143,7 +184,7 @@ export default function ImageUploadField({ value, onChange, label, categoryFilte
         <div className="relative mt-2 rounded-xl overflow-hidden border border-stone-200 shadow-xs max-w-sm">
           <img src={value} alt="Preview" className="w-full h-36 object-cover" />
           <div className="absolute bottom-1 right-1 bg-black/60 text-white text-[10px] px-2 py-0.5 rounded backdrop-blur-xs">
-            Image ready
+            {isUploading ? 'Uploading...' : 'Image ready'}
           </div>
         </div>
       )}

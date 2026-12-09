@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useHotel } from '@/context/HotelContext';
-import { Room, TaxiRoute, FoodItem, Trek, Booking, IdProofType, ID_PROOF_TYPES, idProofTypeLabel, getOwnerWhatsAppAlertUrl, getOwnerEmailAlertUrl } from '@/data/mockData';
+import { Room, RoomImage, TaxiRoute, FoodItem, Trek, Booking, IdProofType, ID_PROOF_TYPES, idProofTypeLabel, getOwnerWhatsAppAlertUrl, getOwnerEmailAlertUrl, normalizeRoomImages, ROOM_IMAGE_LABELS, MAX_ROOM_IMAGES } from '@/data/mockData';
 import { CONTACT } from '@/lib/site';
 import BookingSummaryModal from '@/components/BookingSummaryModal';
 import ImageUploadField from '@/components/ImageUploadField';
@@ -84,6 +84,7 @@ export default function AdminDashboard() {
   const [roomMeters, setRoomMeters] = useState(150);
   const [roomView, setRoomView] = useState('Dense Deodar Forest View');
   const [roomImage, setRoomImage] = useState('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80');
+  const [roomImages, setRoomImages] = useState<RoomImage[]>([{ url: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80', label: 'Room view' }]);
   const [roomDesc, setRoomDesc] = useState('Peaceful mountain room with pine views, heavy heater, electric kettle, and 24x7 geyser hot water.');
   const [roomStatus, setRoomStatus] = useState<Room['status']>('Available');
   const [roomNumber, setRoomNumber] = useState('101');
@@ -174,6 +175,7 @@ export default function AdminDashboard() {
   // ---------------------------------------------------------------------------
   const handleOpenRoomModal = (room?: Room) => {
     if (room) {
+      const imgs = normalizeRoomImages(room);
       setEditingRoom(room);
       setRoomName(room.name);
       setRoomCategory(room.category);
@@ -183,12 +185,14 @@ export default function AdminDashboard() {
       setRoomDistance(room.distanceFromTemple);
       setRoomMeters(room.distanceMeters);
       setRoomView(room.view);
-      setRoomImage(room.image);
+      setRoomImage(imgs[0]?.url || room.image || '');
+      setRoomImages(imgs.length > 0 ? imgs : [{ url: room.image, label: 'Room view' }]);
       setRoomDesc(room.description);
       setRoomStatus(room.status);
       setRoomNumber(room.roomNumber || '101');
       setRoomAmenitiesText(room.amenities.join(', '));
     } else {
+      const defaultImg = 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80';
       setEditingRoom(null);
       setRoomName('');
       setRoomCategory('Deluxe');
@@ -198,7 +202,8 @@ export default function AdminDashboard() {
       setRoomDistance('150 meters (2 mins walk)');
       setRoomMeters(150);
       setRoomView('Dense Deodar Pine Forest View');
-      setRoomImage('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1000&q=80');
+      setRoomImage(defaultImg);
+      setRoomImages([{ url: defaultImg, label: 'Room view' }]);
       setRoomDesc('Peaceful mountain room with pine views, heavy heater, electric kettle, and 24x7 geyser hot water.');
       setRoomStatus('Available');
       setRoomNumber(`10${rooms.length + 1}`);
@@ -207,9 +212,54 @@ export default function AdminDashboard() {
     setIsRoomModalOpen(true);
   };
 
+  const updateRoomImage = (index: number, patch: Partial<RoomImage>) => {
+    setRoomImages((prev) => {
+      const next = prev.map((img, i) => (i === index ? { ...img, ...patch } : img));
+      if (index === 0 && typeof patch.url === 'string') setRoomImage(patch.url);
+      return next;
+    });
+  };
+
+  const addRoomImageSlot = () => {
+    setRoomImages((prev) => {
+      if (prev.length >= MAX_ROOM_IMAGES) return prev;
+      return [...prev, { url: '', label: 'Washroom' }];
+    });
+  };
+
+  const removeRoomImageSlot = (index: number) => {
+    setRoomImages((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      const safe = next.length > 0 ? next : [{ url: '', label: 'Room view' }];
+      setRoomImage(safe[0]?.url || '');
+      return safe;
+    });
+  };
+
+  const moveRoomImage = (index: number, dir: -1 | 1) => {
+    setRoomImages((prev) => {
+      const j = index + dir;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[j]] = [next[j], next[index]];
+      setRoomImage(next[0]?.url || '');
+      return next;
+    });
+  };
+
   const handleSaveRoom = async (e: React.FormEvent) => {
     e.preventDefault();
     const amenities = roomAmenitiesText.split(',').map(s => s.trim()).filter(Boolean);
+    const cleanedImages = roomImages
+      .map((img, index) => ({ url: img.url.trim(), label: (img.label || '').trim() || (index === 0 ? 'Room view' : 'Photo') }))
+      .filter((img) => img.url.length > 0)
+      .slice(0, MAX_ROOM_IMAGES);
+    const cover = cleanedImages[0]?.url || roomImage.trim();
+    if (!cover) {
+      alert('Please add at least one room photo (cover image).');
+      return;
+    }
+    const finalImages = cleanedImages.length > 0 ? cleanedImages : [{ url: cover, label: 'Room view' }];
     const roomData: Omit<Room, 'id'> = {
       name: roomName,
       category: roomCategory,
@@ -220,7 +270,8 @@ export default function AdminDashboard() {
       distanceFromTemple: roomDistance,
       distanceMeters: Number(roomMeters),
       view: roomView,
-      image: roomImage,
+      image: cover,
+      images: finalImages,
       amenities,
       status: roomStatus,
       roomNumber,
@@ -796,6 +847,11 @@ export default function AdminDashboard() {
                       <span className="absolute top-3 left-3 bg-[#0B2B20] text-white text-[10px] font-bold px-2 py-0.5 rounded">
                         Room #{room.roomNumber || '101'}
                       </span>
+                      {normalizeRoomImages(room).length > 1 && (
+                        <span className="absolute top-3 right-3 bg-black/70 text-white text-[10px] font-bold px-2 py-0.5 rounded">
+                          {normalizeRoomImages(room).length} photos
+                        </span>
+                      )}
                       <span className="absolute bottom-3 right-3 bg-black/75 text-amber-300 text-xs font-black px-2.5 py-1 rounded-lg">
                         ₹{room.pricePerNight} / night
                       </span>
@@ -1825,13 +1881,76 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
-              {/* CAMERA / GALLERY IMAGE UPLOAD FIELD (Requirement 6) */}
-              <ImageUploadField
-                label="Room Photo (Take Photo from Camera or Select from Gallery)"
-                value={roomImage}
-                onChange={setRoomImage}
-                categoryFilter="room"
-              />
+              {/* ROOM PHOTOS (up to 10, labeled: washroom, view, etc.) */}
+              <div className="space-y-3 rounded-2xl border border-stone-200 bg-[#FAF8F5] p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-bold text-[#0B2B20]">Room Photos (max {MAX_ROOM_IMAGES})</p>
+                    <p className="text-[11px] text-stone-500">Add labeled photos like washroom, view, balcony, bed area. First photo is the cover image. ({roomImages.filter(i=>i.url.trim()).length}/{MAX_ROOM_IMAGES} added)</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={addRoomImageSlot}
+                    disabled={roomImages.length >= MAX_ROOM_IMAGES}
+                    className="shrink-0 rounded-lg bg-[#0B2B20] px-3 py-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    + Add photo
+                  </button>
+                </div>
+
+                <div className="space-y-4">
+                  {roomImages.map((img, index) => (
+                    <div key={index} className="rounded-xl border border-stone-200 bg-white p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-100 px-2 text-[10px] font-bold text-emerald-900">
+                            {index === 0 ? 'Cover' : `#${index + 1}`}
+                          </span>
+                          <label className="text-[11px] font-bold text-stone-700">Photo label</label>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button type="button" onClick={() => moveRoomImage(index, -1)} disabled={index === 0} className="px-2 py-1 text-[10px] font-bold rounded border border-stone-200 disabled:opacity-30">↑</button>
+                          <button type="button" onClick={() => moveRoomImage(index, 1)} disabled={index === roomImages.length - 1} className="px-2 py-1 text-[10px] font-bold rounded border border-stone-200 disabled:opacity-30">↓</button>
+                          <button type="button" onClick={() => removeRoomImageSlot(index)} className="px-2 py-1 text-[10px] font-bold rounded border border-red-200 text-red-700 hover:bg-red-50">Remove</button>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div className="sm:col-span-1">
+                          <select
+                            value={(ROOM_IMAGE_LABELS as readonly string[]).includes(img.label) ? img.label : 'Other'}
+                            onChange={(e) => updateRoomImage(index, { label: e.target.value })}
+                            className="w-full p-2.5 rounded-lg border bg-stone-50 text-xs font-semibold"
+                          >
+                            {ROOM_IMAGE_LABELS.map((label) => (
+                              <option key={label} value={label}>{label}</option>
+                            ))}
+                          </select>
+                          {(!(ROOM_IMAGE_LABELS as readonly string[]).includes(img.label) || img.label === 'Other') && (
+                            <input
+                              type="text"
+                              value={img.label === 'Other' ? '' : img.label}
+                              onChange={(e) => updateRoomImage(index, { label: e.target.value || 'Other' })}
+                              placeholder="Custom label (e.g. Mountain view)"
+                              className="mt-2 w-full p-2.5 rounded-lg border bg-stone-50 text-xs"
+                            />
+                          )}
+                        </div>
+                        <div className="sm:col-span-2">
+                          <ImageUploadField
+                            label={index === 0 ? 'Cover photo' : `Photo ${index + 1}`}
+                            value={img.url}
+                            onChange={(url) => updateRoomImage(index, { url })}
+                            categoryFilter="room"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <p className="text-[10px] text-stone-500">Tip: add washroom, view, bed, and entrance photos so guests know exactly what to expect.</p>
+              </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

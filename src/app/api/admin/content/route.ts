@@ -19,8 +19,9 @@ export async function PUT(request: Request) {
     }
     // Rooms, cabs, dishes and treks are small lists; cap them so a compromised
     // staff session cannot turn site_content into unbounded storage.
-    if (JSON.stringify(value).length > 256 * 1024) {
-      return NextResponse.json({ error: 'Content is too large to save.' }, { status: 413 });
+    // Room galleries (up to 10 image URLs per room) need a bit more headroom.
+    if (JSON.stringify(value).length > 768 * 1024) {
+      return NextResponse.json({ error: 'Content is too large to save. Use image uploads/URLs instead of very large images.' }, { status: 413 });
     }
 
     const { error } = await createServerClient()

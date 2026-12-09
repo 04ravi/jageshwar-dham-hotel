@@ -13,7 +13,8 @@ import {
   FOOD_MENU,
   TREKS,
   INITIAL_REVIEWS,
-  INITIAL_BOOKINGS
+  INITIAL_BOOKINGS,
+  normalizeRoom,
 } from '@/data/mockData';
 
 export interface Enquiry {
@@ -142,9 +143,11 @@ function mapServerReview(row: ServerReviewRow): GuestReview {
 }
 
 export function HotelProvider({ children }: { children: React.ReactNode }) {
+  const normalizeRooms = (list: Room[]) => (Array.isArray(list) ? list : []).map((r) => normalizeRoom(r));
+
   // Always start with the deterministic defaults so the server and the first
   // client render match. Persisted values are loaded in the effect below.
-  const [rooms, setRooms] = useState<Room[]>(INITIAL_ROOMS);
+  const [rooms, setRooms] = useState<Room[]>(normalizeRooms(INITIAL_ROOMS));
   const [taxiRoutes, setTaxiRoutes] = useState<TaxiRoute[]>(TAXI_ROUTES);
   const [foodMenu, setFoodMenu] = useState<FoodItem[]>(FOOD_MENU);
   const [treks, setTreks] = useState<Trek[]>(TREKS);
@@ -167,7 +170,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
       treks: localStorage.getItem(STORAGE_PREFIX + 'treks') !== null,
     };
     /* eslint-disable react-hooks/set-state-in-effect -- One-time read from localStorage must happen after hydration to avoid SSR/client mismatches. */
-    setRooms(getLocalItem('rooms', INITIAL_ROOMS));
+    setRooms(normalizeRooms(getLocalItem('rooms', INITIAL_ROOMS)));
     setTaxiRoutes(getLocalItem('taxi', TAXI_ROUTES));
     setFoodMenu(getLocalItem('food', FOOD_MENU));
     setTreks(getLocalItem('treks', TREKS));
@@ -216,7 +219,7 @@ export function HotelProvider({ children }: { children: React.ReactNode }) {
             // admin edit made on reception reaches every visitor. Without it,
             // never overwrite edits saved in this browser.
             const apply = (key: ContentKey) => SERVER_PERSISTENCE || !persistedAtMount.current[key];
-            if (apply('rooms')) setRooms(data.rooms);
+            if (apply('rooms')) setRooms(normalizeRooms(data.rooms));
             if (apply('taxi')) setTaxiRoutes(data.taxiRoutes);
             if (apply('food')) setFoodMenu(data.foodMenu);
             if (apply('treks')) setTreks(data.treks);

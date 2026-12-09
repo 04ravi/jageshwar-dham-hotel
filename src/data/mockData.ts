@@ -1,6 +1,25 @@
 export type RoomCategory = 'Deluxe' | 'Suite' | 'Cottage' | 'Standard';
 export type RoomStatus = 'Available' | 'On Cleaning' | 'Engaged' | 'Maintenance' | 'Vacant' | 'Booked';
 
+export interface RoomImage {
+  url: string;
+  label: string;
+}
+
+export const ROOM_IMAGE_LABELS = [
+  'Room view',
+  'Washroom',
+  'Bathroom',
+  'Balcony / View',
+  'Bed area',
+  'Entrance',
+  'Exterior',
+  'Dining area',
+  'Other',
+] as const;
+
+export const MAX_ROOM_IMAGES = 10;
+
 export interface Room {
   id: string;
   name: string;
@@ -12,10 +31,37 @@ export interface Room {
   distanceFromTemple: string; // TODO(owner): verify each distance claim on Google Maps before editing.
   distanceMeters: number;     // for sorting / filtering — TODO(owner): keep in sync with distanceFromTemple.
   view: string;
-  image: string;
+  image: string; // cover image (first image)
+  images?: RoomImage[]; // up to MAX_ROOM_IMAGES, labeled (washroom, view, etc.)
   amenities: string[];
   status: RoomStatus;
   roomNumber?: string;
+}
+
+export function normalizeRoomImages(room: Pick<Room, 'image' | 'images'>): RoomImage[] {
+  const raw = Array.isArray(room.images) ? room.images : [];
+  const cleaned = raw
+    .filter((img): img is RoomImage => Boolean(img) && typeof img.url === 'string' && img.url.trim().length > 0)
+    .map((img, index) => ({
+      url: img.url.trim(),
+      label: (typeof img.label === 'string' && img.label.trim()) ? img.label.trim() : (index === 0 ? 'Room view' : 'Photo'),
+    }))
+    .slice(0, MAX_ROOM_IMAGES);
+
+  if (cleaned.length > 0) return cleaned;
+  if (typeof room.image === 'string' && room.image.trim()) {
+    return [{ url: room.image.trim(), label: 'Room view' }];
+  }
+  return [];
+}
+
+export function normalizeRoom<T extends Pick<Room, 'image' | 'images'>>(room: T): T & { image: string; images: RoomImage[] } {
+  const images = normalizeRoomImages(room);
+  return {
+    ...room,
+    images,
+    image: images[0]?.url || room.image || '',
+  };
 }
 
 export interface TaxiRoute {

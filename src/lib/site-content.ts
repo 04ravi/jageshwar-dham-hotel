@@ -5,6 +5,7 @@ import {
   INITIAL_ROOMS,
   TAXI_ROUTES,
   TREKS,
+  normalizeRoom,
   type FoodItem,
   type Room,
   type TaxiRoute,
@@ -19,7 +20,7 @@ export type SiteContent = {
 };
 
 const FALLBACK: SiteContent = {
-  rooms: INITIAL_ROOMS,
+  rooms: INITIAL_ROOMS.map((r) => normalizeRoom(r)),
   taxiRoutes: TAXI_ROUTES,
   foodMenu: FOOD_MENU,
   treks: TREKS,
@@ -38,7 +39,7 @@ async function loadSiteContent(): Promise<SiteContent> {
     if (error) throw error;
     const entries = new Map((data ?? []).map((row) => [row.key, row.value]));
     return {
-      rooms: asArray(entries.get("rooms"), FALLBACK.rooms),
+      rooms: asArray<Room>(entries.get("rooms"), FALLBACK.rooms).map((r) => normalizeRoom(r)),
       taxiRoutes: asArray(entries.get("taxi"), FALLBACK.taxiRoutes),
       foodMenu: asArray(entries.get("food"), FALLBACK.foodMenu),
       treks: asArray(entries.get("treks"), FALLBACK.treks),

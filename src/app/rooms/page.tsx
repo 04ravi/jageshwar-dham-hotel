@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import JsonLd from "@/components/JsonLd";
 import PublicNav from "@/components/PublicNav";
 import PublicFooter from "@/components/PublicFooter";
 import LandingCta from "@/components/LandingCta";
+import RoomImageGallery from "@/components/RoomImageGallery";
 import { breadcrumbSchema, faqSchema, SOCIAL_IMAGE } from "@/lib/seo";
 import { SITE_DOMAIN, absoluteUrl } from "@/lib/site";
 import { getSiteContent } from "@/lib/site-content";
+import { normalizeRoomImages } from "@/data/mockData";
 
 export const metadata: Metadata = {
   title: "Rooms & Suites near Jageshwar Temple, Almora",
@@ -76,7 +77,7 @@ function roomsJsonLd(rooms: Awaited<ReturnType<typeof getSiteContent>>["rooms"])
       "@type": "HotelRoom",
       name: room.name,
       description: `${room.description} ${room.distanceFromTemple} from the temple.`,
-      image: room.image,
+      image: normalizeRoomImages(room).map((img) => img.url),
       url: absoluteUrl("/rooms"),
       amenityFeature: room.amenities.map((name) => ({
         "@type": "LocationFeatureSpecification",
@@ -134,13 +135,13 @@ export default async function RoomsPage() {
                 key={room.id}
                 className="overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-2xs"
               >
-                <Image
-                  src={room.image}
+                <RoomImageGallery
+                  images={room.images}
+                  image={room.image}
                   alt={`${room.name} at Jageshwar Stays near Jageshwar Dham`}
-                  width={640}
-                  height={360}
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="h-48 w-full object-cover"
+                  className="border-b border-stone-100"
+                  imageClassName="h-48 w-full object-cover"
+                  showThumbnails={normalizeRoomImages(room).length > 1}
                 />
                 <div className="space-y-3 p-5">
                   <div className="flex items-start justify-between gap-3">
