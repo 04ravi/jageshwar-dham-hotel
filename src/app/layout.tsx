@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import { HotelProvider } from "@/context/HotelContext";
 import RouteProgress from "@/components/RouteProgress";
@@ -94,6 +95,9 @@ export const viewport: Viewport = {
 
 // Runs before paint so the saved theme never flashes on first load.
 const themeInitScript = `(function(){try{var stored=localStorage.getItem('site-theme');var dark=stored?stored==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;var root=document.documentElement;root.classList.toggle('dark',dark);root.style.colorScheme=dark?'dark':'light';root.dataset.theme=dark?'dark':'light';}catch(e){}})();`;
+
+const gaMeasurementId =
+  process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID || process.env.NEXT_PUBLIC_GA_ID;
 
 const hotelJsonLd = {
   "@context": "https://schema.org",
@@ -191,6 +195,21 @@ export default function RootLayout({
     <html lang="en-IN" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body className="antialiased min-h-screen bg-[#FAF8F5] text-stone-900 selection:bg-amber-100 selection:text-emerald-950">
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {gaMeasurementId ? (
+          <>
+            <Script
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+              strategy="afterInteractive"
+            />
+            <Script id="ga4-init" strategy="afterInteractive">
+              {`window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+window.gtag = window.gtag || gtag;
+gtag('js', new Date());
+gtag('config', '${gaMeasurementId}', { anonymize_ip: true });`}
+            </Script>
+          </>
+        ) : null}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
