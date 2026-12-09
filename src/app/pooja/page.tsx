@@ -66,7 +66,7 @@ export default function PoojaPage() {
             "@context": "https://schema.org",
             "@type": "Service",
             name: "Pooja assistance at Jageshwar Dham",
-            provider: { "@id": "https://jageshwarstays.com/#hotel" },
+            provider: { "@id": "https://www.jageshwarstays.com/#hotel" },
             areaServed: "Jageshwar Dham, Almora, Uttarakhand",
             description:
               "Local coordination for Rudrabhishek, Maha Mrityunjaya Jaap and other rituals at Jageshwar Dham.",

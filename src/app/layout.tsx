@@ -30,9 +30,6 @@ export const metadata: Metadata = {
   category: "travel",
   classification: "Hotel, Homestay, Pilgrimage Lodging",
   referrer: "origin-when-cross-origin",
-  alternates: {
-    canonical: "/",
-  },
   robots: {
     index: true,
     follow: true,
@@ -59,6 +56,9 @@ export const metadata: Metadata = {
     description: SITE_SHORT_DESCRIPTION,
     images: [SOCIAL_IMAGE.url],
   },
+  alternates: {
+    canonical: "/",
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -66,7 +66,7 @@ export const metadata: Metadata = {
       { url: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
     ],
     shortcut: "/favicon.ico",
-    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+    apple: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
   },
   appleWebApp: {
     capable: true,

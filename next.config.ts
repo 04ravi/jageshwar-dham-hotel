@@ -71,12 +71,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
-        // Canonical host. The apex already 302s at the DNS/host layer; this
-        // keeps the behaviour if the app is ever served directly.
+        // Canonical host redirect for SEO (apex -> www).
         source: "/:path*",
         has: [{ type: "host", value: "jageshwarstays.com" }],
         destination: "https://www.jageshwarstays.com/:path*",
-        permanent: false,
+        permanent: true,
       },
     ];
   },

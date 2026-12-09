@@ -3,9 +3,9 @@ import { CONTACT, SITE_BRAND, SITE_URL, absoluteUrl } from "@/lib/site";
 import { SOCIAL_IMAGE } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  title: "About Jageshwar Dham — Temple Guide",
+  title: "Jageshwar Dham Temple Guide, Timings & ASI Museum",
   description:
-    "Explore Jageshwar Dham, Almora: the history of 125 ancient Shiva temples, real photographs, the ASI archaeological museum, darshan and aarti timings, pooja assistance, the Vridh Jageshwar trek, and how to reach from Kathgodam, Pantnagar, Delhi and Almora.",
+    "Plan a visit to Jageshwar Dham, Almora: history of the 125 ancient Shiva temples, darshan and aarti timings, ASI archaeological museum, pooja assistance, Vridh Jageshwar trek and how to reach from Kathgodam, Pantnagar and Almora.",
   alternates: {
     canonical: "/about",
   },
@@ -14,17 +14,17 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: "/about",
     siteName: SITE_BRAND,
-    title: "About Jageshwar Dham — Temple Guide",
+    title: "Jageshwar Dham Temple Guide, Timings & ASI Museum",
     images: [SOCIAL_IMAGE],
     description:
-      "Temple history, real photographs, the ASI museum, darshan timings, trekking trails and complete travel logistics for Jageshwar Dham in Almora, Uttarakhand.",
+      "Temple history, ASI museum highlights, darshan timings, pooja help and travel logistics for Jageshwar Dham in Almora, Uttarakhand.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "About Jageshwar Dham — Temple Guide",
+    title: "Jageshwar Dham Temple Guide, Timings & ASI Museum",
     images: [SOCIAL_IMAGE.url],
     description:
-      "Temple history, real photographs, the ASI museum, darshan timings, trekking trails and complete travel logistics for Jageshwar Dham in Almora, Uttarakhand.",
+      "Temple history, ASI museum highlights, darshan timings, pooja help and travel logistics for Jageshwar Dham in Almora, Uttarakhand.",
   },
 };
 
@@ -41,7 +41,7 @@ const breadcrumbJsonLd = {
     {
       "@type": "ListItem",
       position: 2,
-      name: "About Jageshwar Dham",
+      name: "Jageshwar Dham Travel Guide",
       item: absoluteUrl("/about"),
     },
   ],

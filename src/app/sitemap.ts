@@ -6,7 +6,7 @@ import { absoluteUrl } from "@/lib/site";
  * Using a fixed date instead of the build time stops every deploy from telling
  * crawlers that all eight pages changed.
  */
-const CONTENT_UPDATED = new Date("2026-12-07");
+const CONTENT_UPDATED = new Date("2026-12-09");
 
 const pages: Array<{
   path: string;
