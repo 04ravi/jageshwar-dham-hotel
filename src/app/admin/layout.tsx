@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
-  title: "Staff PMS",
-  description: "Private staff property management dashboard.",
+  title: "Jageshwar Admin",
+  description: "Private staff admin app for Jageshwar Stays.",
   manifest: "/admin-manifest.webmanifest",
   appleWebApp: {
     capable: true,
