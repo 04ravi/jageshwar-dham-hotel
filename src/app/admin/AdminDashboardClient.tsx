@@ -1821,17 +1821,18 @@ export default function AdminDashboardClient() {
       {/* MODAL 1: ADD / EDIT ROOM (Requirement 6 - Camera / Gallery Upload)       */}
       {/* ======================================================================= */}
       {isRoomModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 overflow-y-auto">
-          <div className="bg-white rounded-3xl w-full max-w-lg p-6 space-y-4 my-6 shadow-2xl border border-stone-200">
-            <div className="flex justify-between items-center border-b pb-3">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-3 sm:p-4">
+          <div className="flex min-h-full items-start justify-center sm:items-center">
+          <div className="my-4 w-full max-w-2xl rounded-3xl border border-stone-200 bg-white p-4 sm:p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b pb-3">
               <h3 className="font-serif font-bold text-lg text-[#0B2B20]">
                 {editingRoom ? 'Edit Room' : 'Add New Room'}
               </h3>
-              <button onClick={() => setIsRoomModalOpen(false)} className="font-bold text-stone-400">✕</button>
+              <button onClick={() => setIsRoomModalOpen(false)} className="grid h-9 w-9 place-items-center rounded-full border border-stone-200 font-bold text-stone-500 hover:bg-stone-50" aria-label="Close">✕</button>
             </div>
 
             <form onSubmit={handleSaveRoom} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Room Name *</label>
                   <input
@@ -1855,7 +1856,7 @@ export default function AdminDashboardClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Category</label>
                   <select
@@ -1883,7 +1884,7 @@ export default function AdminDashboardClient() {
 
               {/* ROOM PHOTOS (up to 10, labeled: washroom, view, etc.) */}
               <div className="space-y-3 rounded-2xl border border-stone-200 bg-[#FAF8F5] p-4">
-                <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-[#0B2B20]">Room Photos (max {MAX_ROOM_IMAGES})</p>
                     <p className="text-[11px] text-stone-500">Add labeled photos like washroom, view, balcony, bed area. First photo is the cover image. ({roomImages.filter(i=>i.url.trim()).length}/{MAX_ROOM_IMAGES} added)</p>
@@ -1892,7 +1893,7 @@ export default function AdminDashboardClient() {
                     type="button"
                     onClick={addRoomImageSlot}
                     disabled={roomImages.length >= MAX_ROOM_IMAGES}
-                    className="shrink-0 rounded-lg bg-[#0B2B20] px-3 py-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="shrink-0 self-start rounded-lg bg-[#0B2B20] px-3 py-2 text-[11px] font-bold text-white disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     + Add photo
                   </button>
@@ -1901,14 +1902,14 @@ export default function AdminDashboardClient() {
                 <div className="space-y-4">
                   {roomImages.map((img, index) => (
                     <div key={index} className="rounded-xl border border-stone-200 bg-white p-3 space-y-2">
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-emerald-100 px-2 text-[10px] font-bold text-emerald-900">
                             {index === 0 ? 'Cover' : `#${index + 1}`}
                           </span>
                           <label className="text-[11px] font-bold text-stone-700">Photo label</label>
                         </div>
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center gap-1">
                           <button type="button" onClick={() => moveRoomImage(index, -1)} disabled={index === 0} className="px-2 py-1 text-[10px] font-bold rounded border border-stone-200 disabled:opacity-30">↑</button>
                           <button type="button" onClick={() => moveRoomImage(index, 1)} disabled={index === roomImages.length - 1} className="px-2 py-1 text-[10px] font-bold rounded border border-stone-200 disabled:opacity-30">↓</button>
                           <button type="button" onClick={() => removeRoomImageSlot(index)} className="px-2 py-1 text-[10px] font-bold rounded border border-red-200 text-red-700 hover:bg-red-50">Remove</button>
@@ -1952,7 +1953,7 @@ export default function AdminDashboardClient() {
                 <p className="text-[10px] text-stone-500">Tip: add washroom, view, bed, and entrance photos so guests know exactly what to expect.</p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold mb-1">Distance from Temple (Text)</label>
                   <input
@@ -1974,7 +1975,7 @@ export default function AdminDashboardClient() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <div>
                   <label className="block font-bold mb-1">Max Adults</label>
                   <input
@@ -2028,22 +2029,23 @@ export default function AdminDashboardClient() {
                 ></textarea>
               </div>
 
-              <div className="pt-2 flex justify-end gap-2">
+              <div className="pt-2 flex flex-col-reverse sm:flex-row justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsRoomModalOpen(false)}
-                  className="px-4 py-2 border rounded-xl"
+                  className="px-4 py-2.5 border rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#0B2B20] text-white font-bold rounded-xl"
+                  className="px-5 py-2.5 bg-[#0B2B20] text-white font-bold rounded-xl"
                 >
                   Save Room
                 </button>
               </div>
             </form>
+          </div>
           </div>
         </div>
       )}
@@ -2052,8 +2054,9 @@ export default function AdminDashboardClient() {
       {/* MODAL 2: ADD / EDIT TAXI ROUTE                                          */}
       {/* ======================================================================= */}
       {isTaxiModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-3 sm:p-4">
+          <div className="flex min-h-full items-start sm:items-center justify-center">
+          <div className="my-4 w-full max-w-md rounded-3xl bg-white p-4 sm:p-6 space-y-4 shadow-2xl">
             <h3 className="font-serif font-bold text-lg text-[#0B2B20]">
               {editingTaxi ? 'Edit Taxi Route' : 'Add Taxi Route'}
             </h3>
@@ -2138,6 +2141,7 @@ export default function AdminDashboardClient() {
               </div>
             </form>
           </div>
+          </div>
         </div>
       )}
 
@@ -2145,8 +2149,9 @@ export default function AdminDashboardClient() {
       {/* MODAL 3: ADD / EDIT FOOD ITEM (Camera / Gallery Upload)                  */}
       {/* ======================================================================= */}
       {isFoodModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="bg-white rounded-3xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-3 sm:p-4">
+          <div className="flex min-h-full items-start sm:items-center justify-center">
+          <div className="my-4 w-full max-w-md rounded-3xl bg-white p-4 sm:p-6 space-y-4 shadow-2xl">
             <h3 className="font-serif font-bold text-lg text-[#0B2B20]">
               {editingFood ? 'Edit Food Item' : 'Add Food Item'}
             </h3>
@@ -2212,6 +2217,7 @@ export default function AdminDashboardClient() {
                 <button type="submit" className="px-5 py-2 bg-[#0B2B20] text-white font-bold rounded-xl">Save Item</button>
               </div>
             </form>
+          </div>
           </div>
         </div>
       )}

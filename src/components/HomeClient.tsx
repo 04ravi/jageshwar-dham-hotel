@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useHotel } from '@/context/HotelContext';
-import { Room, TaxiRoute, normalizeRoomImages } from '@/data/mockData';
+import { Room, TaxiRoute } from '@/data/mockData';
 import {
   BOOKING_LIMITS,
   CONTACT,
@@ -22,6 +22,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 import OmLoader from '@/components/OmLoader';
 import TurnstileWidget from '@/components/TurnstileWidget';
 import Reveal from '@/components/Reveal';
+import RoomCardGallery from '@/components/RoomCardGallery';
 
 export default function HomeClient({
   seoContent,
@@ -751,56 +752,24 @@ export default function HomeClient({
                     }`}
                   >
                     <div>
-                      {/* Room Image & Status Overlay */}
-                      <div className="relative h-56 w-full overflow-hidden bg-stone-100">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- room images may be data URLs or admin-uploaded URLs */}
-                        <img
-                          src={room.image}
-                          alt={`${room.name} — ${room.view} at Jageshwar Stays`}
-                          className="absolute inset-0 h-full w-full object-cover transition duration-500 hover:scale-105"
-                          loading="lazy"
-                        />
-                        
-                        {/* Live Status Badge (Requirement 10) */}
-                        <div className="absolute top-3 left-3">
-                          {renderRoomStatusBadge(room)}
-                        </div>
-
-                        {/* Photo count */}
-                        {normalizeRoomImages(room).length > 1 && (
-                          <div className="absolute top-3 right-3 bg-black/70 text-white text-[10px] font-bold px-2 py-1 rounded-lg">
-                            {normalizeRoomImages(room).length} photos
+                      <RoomCardGallery
+                        images={room.images}
+                        image={room.image}
+                        alt={`${room.name} — ${room.view} at Jageshwar Stays`}
+                        badge={renderRoomStatusBadge(room)}
+                        bottomLeft={
+                          <div className="bg-black/75 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1">
+                            <span>📍</span>
+                            <span>{room.distanceFromTemple}</span>
                           </div>
-                        )}
-
-                        {/* Distance from Temple Pin */}
-                        <div className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-xs text-white text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1">
-                          <span>📍</span>
-                          <span>{room.distanceFromTemple}</span>
-                        </div>
-
-                        {/* Price Badge */}
-                        <div className="absolute bottom-3 right-3 bg-[#0B2B20] text-amber-300 text-xs font-black px-3 py-1 rounded-lg shadow-sm">
-                          ₹{room.pricePerNight.toLocaleString('en-IN')}{' '}
-                          <span className="text-[10px] text-stone-300 font-normal">/ night</span>
-                        </div>
-                      </div>
-                      {normalizeRoomImages(room).length > 1 && (
-                        <div className="flex gap-1.5 overflow-x-auto px-4 pt-3 pb-1">
-                          {normalizeRoomImages(room).slice(0, 6).map((img, idx) => (
-                            <div key={`${room.id}-thumb-${idx}`} className="relative h-12 w-14 shrink-0 overflow-hidden rounded-md border border-stone-200 bg-stone-100" title={img.label}>
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={img.url} alt={img.label || `Photo ${idx + 1}`} className="h-full w-full object-cover" loading="lazy" />
-                              <span className="absolute inset-x-0 bottom-0 bg-black/55 px-0.5 py-px text-[7px] font-semibold text-white truncate text-center">{img.label}</span>
-                            </div>
-                          ))}
-                          {normalizeRoomImages(room).length > 6 && (
-                            <div className="h-12 w-14 shrink-0 rounded-md border border-stone-200 bg-stone-50 flex items-center justify-center text-[10px] font-bold text-stone-600">
-                              +{normalizeRoomImages(room).length - 6}
-                            </div>
-                          )}
-                        </div>
-                      )}
+                        }
+                        bottomRight={
+                          <div className="bg-[#0B2B20] text-amber-300 text-xs font-black px-3 py-1 rounded-lg shadow-sm">
+                            ₹{room.pricePerNight.toLocaleString('en-IN')}{' '}
+                            <span className="text-[10px] text-stone-300 font-normal">/ night</span>
+                          </div>
+                        }
+                      />
 
                       {/* Content */}
                       <div className="p-5 space-y-3">
